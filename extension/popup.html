@@ -47,6 +47,7 @@
         <select id="provider">
           <option value="groq" selected>Groq (Ultra-fast)</option>
           <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
         </select>
         <div class="note">Uses YouTube transcripts when available, or records video audio in real time.</div>
       </div>
@@ -65,6 +66,13 @@
         <div id="groqApiKeyError" class="error"></div>
       </div>
 
+      <div class="form-group" id="openrouterApiKeyGroup" style="display: none">
+        <label for="openrouterApiKey">OpenRouter API Key</label>
+        <input type="password" id="openrouterApiKey" placeholder="sk-or-..." />
+        <div class="note">Stored in this browser and sent to OpenRouter.</div>
+        <div id="openrouterApiKeyError" class="error"></div>
+      </div>
+
       <div class="form-group">
         <label for="baseUrl">Base URL (optional)</label>
         <input type="text" id="baseUrl" placeholder="Auto-detected" />
@@ -74,6 +82,8 @@
 
     <h3>Models</h3>
     <div class="section">
+      <button type="button" id="refreshModelsBtn" class="btn-danger">Refresh model lists</button>
+      <div id="modelStatus" class="note" role="status"></div>
       <div class="form-group">
         <label for="transcriptionModel">Transcription Model</label>
         <select id="transcriptionModel">
@@ -165,6 +175,7 @@
     <div id="status" class="status"></div>
 
     </main>
+    <script src="model-catalog.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

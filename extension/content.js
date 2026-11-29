@@ -986,9 +986,9 @@ async function sendVideoChat(panel) {
   input.value = '';
   let activePort = null;
   try {
-    const settings = await chrome.storage.local.get(['provider', 'openaiApiKey', 'groqApiKey', 'baseUrl', 'summarizationModel']);
+    const settings = await chrome.storage.local.get(['provider', 'openaiApiKey', 'groqApiKey', 'openrouterApiKey', 'baseUrl', 'summarizationModel']);
     const provider = settings.provider || 'groq';
-    const apiKey = provider === 'groq' ? settings.groqApiKey : settings.openaiApiKey;
+    const apiKey = provider === 'groq' ? settings.groqApiKey : provider === 'openrouter' ? settings.openrouterApiKey : settings.openaiApiKey;
     if (!apiKey) throw new Error('Add your API key in the extension settings.');
     const segments = await getTranscript();
     hideProgress();
@@ -1053,11 +1053,12 @@ async function generateSummary() {
   }
 
   try {
-    const { provider, openaiApiKey, groqApiKey, baseUrl, summaryLanguage, summarizationModel } =
+    const { provider, openaiApiKey, groqApiKey, openrouterApiKey, baseUrl, summaryLanguage, summarizationModel } =
       await chrome.storage.local.get([
         'provider',
         'openaiApiKey',
         'groqApiKey',
+        'openrouterApiKey',
         'baseUrl',
         'summaryLanguage',
         'summarizationModel',
@@ -1069,7 +1070,7 @@ async function generateSummary() {
       summarizationModel,
     });
 
-    const apiKey = provider === 'groq' ? groqApiKey : openaiApiKey;
+    const apiKey = provider === 'groq' ? groqApiKey : provider === 'openrouter' ? openrouterApiKey : openaiApiKey;
 
     if (!apiKey) {
       hideProgress();
@@ -1294,6 +1295,7 @@ async function generateSubtitles() {
       provider,
       openaiApiKey,
       groqApiKey,
+      openrouterApiKey,
       baseUrl,
       targetLanguage,
       transcriptionModel,
@@ -1302,13 +1304,14 @@ async function generateSubtitles() {
       'provider',
       'openaiApiKey',
       'groqApiKey',
+      'openrouterApiKey',
       'baseUrl',
       'targetLanguage',
       'transcriptionModel',
       'translationModel',
     ]);
 
-    const apiKey = provider === 'groq' ? groqApiKey : openaiApiKey;
+    const apiKey = provider === 'groq' ? groqApiKey : provider === 'openrouter' ? openrouterApiKey : openaiApiKey;
 
     console.log('AI Subtitles: Settings loaded:', {
       provider,

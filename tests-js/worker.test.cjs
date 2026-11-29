@@ -66,3 +66,18 @@ test('chat reports when a long transcript is reduced to excerpts', async () => {
   assert.match(request.messages[1].content, /nebula/);
   assert.ok(request.messages[1].content.length < 61000);
 });
+
+test('OpenRouter transcription uses its endpoint and JSON for non-Whisper models', async () => {
+  let request;
+  const context = { BrowserCore, URL, Blob, FormData, atob, importScripts() {}, chrome: { runtime: { onMessage: { addListener() {} }, onConnect: { addListener() {} } } }, fetch: async (url, options) => {
+    request = { url, options };
+    return { ok: true, json: async () => ({ text: 'Speech' }) };
+  } };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('extension/background.js', 'utf8'), context);
+  const result = await context.transcribeAudioChunk({ provider: 'openrouter', api_key: 'test', transcription_model: 'openai/gpt-4o-transcribe', audio: 'AQID', offset: 10 });
+  assert.equal(request.url, 'https://openrouter.ai/api/v1/audio/transcriptions');
+  assert.equal(request.options.body.get('response_format'), 'json');
+  assert.equal(result[0].start, 10);
+  assert.equal(result[0].text, 'Speech');
+});

@@ -15,7 +15,7 @@ Use the YouTube transcript when one is available. When it is not, YouTalk can ca
 - **Read as you watch.** Display subtitles on the player, in the original language or translated into another language.
 - **Ask the video.** Chat about its content, with the transcript as context and the summary model you choose.
 - **Catch up quickly.** Generate a summary and jump to the moments that matter.
-- **Choose your models.** Use the supplied OpenAI and Groq presets or enter compatible model IDs for transcription, translation, and summaries.
+- **Choose your models.** Browse current models from OpenAI, Groq, or OpenRouter, or enter a compatible model ID for transcription, translation, and summaries.
 - **Keep your place.** Adjust subtitle size and position. Recent transcripts, subtitles, and summaries are cached in the browser.
 - **Use videos without an available transcript.** YouTalk records the player audio in short chunks and sends them to your transcription provider.
 
@@ -34,12 +34,14 @@ You need a Chromium-based browser, an internet connection, and an API key for a 
 ![Choose an AI provider and add a key](docs/images/provider-settings.png)
 
 1. Open YouTalk from the browser toolbar.
-2. Choose **Groq** or **OpenAI**, then enter that provider's API key. For an OpenAI-compatible service, select OpenAI and enter its HTTPS base URL.
-3. Choose the transcription, translation, and summary models. To use a model outside the presets, enter its exact ID in the corresponding field; the typed ID takes precedence over the dropdown.
+2. Choose **Groq**, **OpenAI**, or **OpenRouter**, then enter that provider's API key. For another OpenAI-compatible service, select OpenAI and enter its HTTPS base URL.
+3. The extension loads model lists from the provider. Select transcription, translation, and summary models, or enter an exact model ID in the corresponding field; the typed ID takes precedence over the dropdown. Use **Refresh model lists** to reload them.
 4. Choose the subtitle and summary languages, then adjust subtitle size and position.
 5. Click **Save Settings**.
 
 The speech model must support audio transcription and the other models must support chat completions. Compatibility, model availability, rate limits, and prices depend on the provider.
+
+OpenAI and Groq model lists are associated with the configured API key. OpenRouter's catalog is public; a listed model may still require additional account access. LiteLLM's public catalog supplies capability metadata and, if OpenAI or Groq is unavailable, an explicitly marked fallback list whose availability has not been verified. Models whose capabilities cannot be determined appear as unclassified.
 
 ## Use YouTalk
 
