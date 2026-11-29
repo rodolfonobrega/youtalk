@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
   const OPENAI_API_KEY_REGEX = /^sk-[a-zA-Z0-9-_]+$/;
-  const BACKEND_URL = 'http://127.0.0.1:8000';
 
   // Store models loaded from the API
   let availableModels = {
@@ -90,50 +89,8 @@ document.addEventListener('DOMContentLoaded', () => {
     populateModelDropdowns(provider);
   }
 
-  async function loadModels(savedTranscription, savedTranslation, savedSummarization) {
-    try {
-      const response = await fetch(`${BACKEND_URL}/models`);
-      if (!response.ok) {
-        console.error('Failed to load models from API');
-        populateModelDropdowns(
-          providerEl?.value || 'groq',
-          true,
-          savedTranscription,
-          savedTranslation,
-          savedSummarization
-        );
-        return;
-      }
-
-      const data = await response.json();
-
-      // Organize models by provider
-      data.providers.forEach((provider) => {
-        availableModels[provider.id] = {
-          transcription: provider.transcription_models || [],
-          translation: provider.translation_models || [],
-        };
-      });
-
-      // Populate dropdowns with the current provider
-      const currentProvider = providerEl?.value || 'groq';
-      populateModelDropdowns(
-        currentProvider,
-        false,
-        savedTranscription,
-        savedTranslation,
-        savedSummarization
-      );
-    } catch (error) {
-      console.error('Error loading models:', error);
-      populateModelDropdowns(
-        providerEl?.value || 'groq',
-        true,
-        savedTranscription,
-        savedTranslation,
-        savedSummarization
-      );
-    }
+  function loadModels(savedTranscription, savedTranslation, savedSummarization) {
+    populateModelDropdowns(providerEl?.value || 'groq', true, savedTranscription, savedTranslation, savedSummarization);
   }
 
   function populateModelDropdowns(
@@ -230,8 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
       translationModels.length > 0
         ? translationModels
         : PROVIDER_DEFAULTS[provider]?.fallback_translation || [
-            { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B' },
-          ];
+          { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B' },
+        ];
 
     summarizationModels.forEach((model) => {
       const option = document.createElement('option');
@@ -261,7 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (transcriptionNote) {
       transcriptionNote.textContent =
-        provider === 'groq' ? 'Ultra-fast transcription with LPUs' : 'OpenAI Whisper model';
+        'Used when YouTube does not provide a transcript.';
     }
 
     if (translationNote) {
@@ -321,6 +278,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (providerEl) {
     providerEl.addEventListener('change', () => {
+      ['customTranscriptionModel', 'customTranslationModel', 'customSummarizationModel'].forEach((id) => {
+        document.getElementById(id).value = '';
+      });
       updateProviderUI();
       applyProviderDefaults();
     });
@@ -350,33 +310,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('subtitlePosition')?.addEventListener('input', updateRangeLabels);
   document.getElementById('subtitleSize')?.addEventListener('input', updateRangeLabels);
 
-  // Check backend availability when popup opens
-  checkBackendStatus();
-
-  function checkBackendStatus() {
-    const statusEl = document.getElementById('backend-status');
-    const statusText = statusEl?.querySelector('.status-text');
-
-    if (!statusEl || !statusText) return;
-
-    statusEl.className = 'checking';
-    statusText.textContent = 'Checking backend...';
-
-    fetch(`${BACKEND_URL}/health`, { signal: AbortSignal.timeout(3000) })
-      .then((response) => {
-        if (response.ok) {
-          statusEl.className = 'online';
-          statusText.textContent = 'Backend online';
-        } else {
-          throw new Error('Backend returned error');
-        }
-      })
-      .catch(() => {
-        statusEl.className = 'offline';
-        statusText.textContent = 'Backend offline - start with "make dev"';
-      });
-  }
-
   chrome.storage.local.get(
     [
       'provider',
@@ -404,6 +337,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Load models FIRST (before setting saved values)
       loadModels(result.transcriptionModel, result.translationModel, result.summarizationModel);
+      for (const [select, input, saved] of [
+        [transcriptionModelEl, 'customTranscriptionModel', result.transcriptionModel],
+        [translationModelEl, 'customTranslationModel', result.translationModel],
+        [summarizationModelEl, 'customSummarizationModel', result.summarizationModel],
+      ]) {
+        if (saved && !Array.from(select.options).some((option) => option.value === saved)) {
+          document.getElementById(input).value = saved;
+        }
+      }
 
       if (positionEl) positionEl.value = result.subtitlePosition || '10';
       if (sizeEl) sizeEl.value = result.subtitleSize || '24';
@@ -419,9 +361,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const baseUrl = document.getElementById('baseUrl').value.trim();
     const targetLanguage = document.getElementById('targetLanguage').value;
     const summaryLanguage = document.getElementById('summaryLanguage').value;
-    const transcriptionModel = document.getElementById('transcriptionModel').value.trim();
-    const translationModel = document.getElementById('translationModel').value.trim();
-    const summarizationModel = document.getElementById('summarizationModel').value.trim();
+    const transcriptionModel = document.getElementById('customTranscriptionModel').value.trim() || document.getElementById('transcriptionModel').value.trim();
+    const translationModel = document.getElementById('customTranslationModel').value.trim() || document.getElementById('translationModel').value.trim();
+    const summarizationModel = document.getElementById('customSummarizationModel').value.trim() || document.getElementById('summarizationModel').value.trim();
     const subtitlePosition = document.getElementById('subtitlePosition').value;
     const subtitleSize = document.getElementById('subtitleSize').value;
 
@@ -436,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (openaiApiKeyError) openaiApiKeyError.textContent = 'OpenAI API Key is required';
         return;
       }
-      if (!OPENAI_API_KEY_REGEX.test(openaiApiKey)) {
+      if (!baseUrl && !OPENAI_API_KEY_REGEX.test(openaiApiKey)) {
         if (openaiApiKeyError)
           openaiApiKeyError.textContent = 'Invalid OpenAI API Key format (sk-...)';
         return;
@@ -491,16 +433,11 @@ document.addEventListener('DOMContentLoaded', () => {
       clearBtn.disabled = true;
       clearBtn.textContent = 'Clearing...';
 
-      const response = await fetch('http://127.0.0.1:8000/cache', {
-        method: 'DELETE',
-      });
-      const serverData = await response.json();
-
       const SUBTITLES_PREFIX = 'yt_subtitles_cache_';
       const SUMMARY_PREFIX = 'yt_summary_cache_';
       const allData = await chrome.storage.local.get(null);
       const keysToRemove = Object.keys(allData).filter(
-        (key) => key.startsWith(SUBTITLES_PREFIX) || key.startsWith(SUMMARY_PREFIX)
+        (key) => key.startsWith(SUBTITLES_PREFIX) || key.startsWith(SUMMARY_PREFIX) || key.startsWith('yt_transcript_cache_')
       );
       if (keysToRemove.length > 0) {
         await chrome.storage.local.remove(keysToRemove);
@@ -513,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const status = document.getElementById('status');
       if (status) {
-        status.textContent = `Full Reset Complete! Removed ${serverData.removed_count} server entries + ${keysToRemove.length} local entries (subtitles + summaries).`;
+        status.textContent = `Removed ${keysToRemove.length} cached entries.`;
         status.style.color = '#27ae60';
 
         setTimeout(() => {
@@ -524,12 +461,12 @@ document.addEventListener('DOMContentLoaded', () => {
       console.error('Failed to clear cache');
       const status = document.getElementById('status');
       if (status) {
-        status.textContent = 'Failed to clear cache. Check if backend is running.';
+        status.textContent = 'Failed to clear cache.';
         status.style.color = '#e74c3c';
       }
     } finally {
       clearBtn.disabled = false;
-      clearBtn.textContent = 'Clear Server Cache';
+      clearBtn.textContent = 'Clear Cache';
     }
   });
 });

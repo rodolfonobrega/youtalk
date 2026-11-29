@@ -1,13 +1,14 @@
 {
-  "name": "youtube-ai-subtitles",
+  "name": "youtalk",
   "version": "1.0.0",
-  "description": "AI-powered subtitles for YouTube videos using OpenAI/OpenRouter APIs",
+  "description": "Chat, subtitles, translations, and summaries for YouTube",
   "scripts": {
     "lint": "eslint extension/**/*.js",
     "lint:fix": "eslint extension/**/*.js --fix",
     "format": "prettier --write 'extension/**/*.{js,css,html}'",
-    "validate": "npm run lint && npm run format",
-    "build": "echo 'Extension ready to load in Chrome: chrome://extensions'"
+    "validate": "npm run lint && npm test",
+    "build": "echo 'Extension ready to load in Chrome: chrome://extensions'",
+    "test": "node --test tests-js/*.test.cjs"
   },
   "keywords": [
     "youtube",

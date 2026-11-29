@@ -2,237 +2,43 @@
 <html>
   <head>
     <meta charset="UTF-8" />
-    <title>AI Subtitles Settings</title>
+    <title>YouTalk Settings</title>
     <style>
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        width: 340px;
-        padding: 15px;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #f5f5f5;
-        color: #333;
-        margin: 0;
-      }
-
-      h2 {
-        margin: 0 0 10px 0;
-        font-size: 18px;
-        color: #2c3e50;
-        border-bottom: 2px solid #3498db;
-        padding-bottom: 10px;
-      }
-
-      #backend-status {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        padding: 6px 10px;
-        border-radius: 4px;
-        margin-bottom: 12px;
-      }
-
-      #backend-status.checking {
-        background: #f0f0f0;
-        color: #666;
-      }
-
-      #backend-status.online {
-        background: #d4edda;
-        color: #155724;
-      }
-
-      #backend-status.offline {
-        background: #f8d7da;
-        color: #721c24;
-      }
-
-      #backend-status .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        flex-shrink: 0;
-      }
-
-      #backend-status.checking .status-dot {
-        background: #666;
-        animation: pulse 1s infinite;
-      }
-
-      #backend-status.online .status-dot {
-        background: #28a745;
-      }
-
-      #backend-status.offline .status-dot {
-        background: #dc3545;
-      }
-
-      @keyframes pulse {
-        0%,
-        100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.5;
-        }
-      }
-
-      .section {
-        background: white;
-        border-radius: 8px;
-        padding: 12px;
-        margin-bottom: 12px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      }
-
-      .form-group {
-        margin-bottom: 12px;
-      }
-
-      .form-group:last-child {
-        margin-bottom: 0;
-      }
-
-      label {
-        display: block;
-        margin-bottom: 4px;
-        font-weight: 600;
-        font-size: 12px;
-        color: #2c3e50;
-      }
-
-      input[type='text'],
-      select {
-        width: 100%;
-        padding: 8px 10px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        font-size: 13px;
-        transition: border-color 0.2s;
-      }
-
-      input[type='text']:focus,
-      select:focus {
-        border-color: #3498db;
-        outline: none;
-      }
-
-      .note {
-        font-size: 10px;
-        color: #95a5a6;
-        margin-top: 3px;
-        line-height: 1.3;
-      }
-
-      .error {
-        font-size: 10px;
-        color: #e74c3c;
-        margin-top: 3px;
-        min-height: 14px;
-      }
-
-      input[type='range'] {
-        width: 100%;
-        margin: 5px 0;
-      }
-
-      .range-value {
-        font-size: 11px;
-        color: #7f8c8d;
-        text-align: right;
-      }
-
-      .range-labels {
-        display: flex;
-        justify-content: space-between;
-        font-size: 10px;
-        color: #95a5a6;
-      }
-
-      button {
-        width: 100%;
-        padding: 12px;
-        background-color: #3498db;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        font-weight: 600;
-        font-size: 14px;
-        transition: background-color 0.2s;
-        margin-top: 10px;
-      }
-
-      button:hover {
-        background-color: #2980b9;
-      }
-
-      .btn-danger {
-        background-color: transparent;
-        color: #e74c3c;
-        border: 1px solid #e74c3c;
-        margin-top: 5px;
-        padding: 8px;
-        font-size: 12px;
-      }
-
-      .btn-danger:hover {
-        background-color: #e74c3c;
-        color: white;
-      }
-
-      .status {
-        margin-top: 10px;
-        font-size: 12px;
-        text-align: center;
-        color: #27ae60;
-        min-height: 18px;
-      }
-
-      .inline-group {
-        display: flex;
-        gap: 10px;
-      }
-
-      .inline-group .form-group {
-        flex: 1;
-      }
-
-      /* Badge for structured output */
-      .model-badge {
-        display: inline-block;
-        background-color: #27ae60;
-        color: white;
-        font-size: 9px;
-        padding: 2px 6px;
-        border-radius: 3px;
-        margin-left: 6px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-      }
-
-      select option {
-        padding: 8px;
-      }
-
-      /* Loading state */
-      select:disabled {
-        background-color: #f5f5f5;
-        cursor: not-allowed;
-      }
+      * { box-sizing: border-box; }
+      html { width: 390px; overflow-x: hidden; scrollbar-color: #514e70 #101226; }
+      body { margin: 0; width: 100%; max-height: 600px; overflow-y: auto; background: #101226; color: #f7f5ff; font: 14px/1.45 system-ui, sans-serif; }
+      header { padding: 25px 24px 22px; background: radial-gradient(ellipse at top right, #39325f, transparent 65%), #171a34; border-bottom: 1px solid #343655; }
+      .brand { display: flex; align-items: center; gap: 10px; font: 700 23px Georgia, serif; letter-spacing: -.04em; }
+      .brand-mark { color: #ff756d; font: 700 24px system-ui; letter-spacing: -5px; margin-right: 6px; }
+      .eyebrow { margin-left: auto; font: 600 10px system-ui; text-transform: uppercase; letter-spacing: .13em; color: #beb6ef; }
+      .tagline { margin: 6px 0 0; color: #bcbfdb; font-size: 13px; }
+      main { padding: 4px 24px 24px; }
+      h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; color: #ada1ec; margin: 24px 0 11px; }
+      .section { border: 1px solid #30334f; border-radius: 13px; background: #191c34; padding: 16px; }
+      .form-group + .form-group { margin-top: 17px; }
+      .form-group[hidden] { display: none; }
+      label { display: block; font-weight: 650; font-size: 12px; margin-bottom: 7px; color: #ececfa; }
+      select, input[type=text], input[type=password] { width: 100%; border: 1px solid #444967; border-radius: 8px; background: #242840; padding: 10px 11px; color: #f8f7ff; font: inherit; outline: none; }
+      select:focus, input:focus-visible { border-color: #aa9cf6; box-shadow: 0 0 0 3px #aa9cf62e; }
+      select + input { margin-top: 8px; }
+      input[type=range] { width: 100%; accent-color: #ff756d; }
+      .note, .range-labels { color: #aeb1ca; font-size: 11px; margin-top: 6px; }
+      .range-labels { display: flex; justify-content: space-between; }
+      .range-value { color: #f1eaff; }
+      .error { color: #ff8a83; font-size: 11px; }
+      button { cursor: pointer; font: inherit; font-weight: 700; border: 0; border-radius: 9px; }
+      #saveBtn { width: 100%; background: #ff756d; color: #20162a; margin-top: 24px; padding: 13px; }
+      #saveBtn:hover { background: #ff918a; }
+      .btn-danger { display: block; background: transparent; color: #bcbad0; margin: 9px auto; padding: 8px; font-size: 12px; }
+      .btn-danger:hover { color: white; }
+      .status { text-align: center; font-size: 12px; min-height: 18px; }
+      button:disabled { opacity: .6; cursor: wait; }
     </style>
   </head>
 
   <body>
-    <h2>AI Subtitles</h2>
-    <div id="backend-status" class="checking">
-      <span class="status-dot"></span>
-      <span class="status-text">Checking backend...</span>
-    </div>
+    <header><div class="brand"><span class="brand-mark" aria-hidden="true">▏▍▎▏</span>YouTalk<span class="eyebrow">Settings</span></div><p class="tagline">Make every video easier to understand.</p></header><main>
+
 
     <h3>Provider</h3>
     <div class="section">
@@ -242,20 +48,20 @@
           <option value="groq" selected>Groq (Ultra-fast)</option>
           <option value="openai">OpenAI</option>
         </select>
-        <div class="note">Groq uses LPUs for ~200x real-time transcription</div>
+        <div class="note">Uses YouTube transcripts when available, or records video audio in real time.</div>
       </div>
 
       <div class="form-group" id="openaiApiKeyGroup" style="display: none">
         <label for="openaiApiKey">OpenAI API Key</label>
         <input type="password" id="openaiApiKey" placeholder="sk-..." style="width: 100%" />
-        <div class="note">API key is stored securely and masked for safety</div>
+        <div class="note">Stored in this browser. Sent to your selected provider.</div>
         <div id="openaiApiKeyError" class="error"></div>
       </div>
 
       <div class="form-group" id="groqApiKeyGroup">
         <label for="groqApiKey">Groq API Key</label>
         <input type="password" id="groqApiKey" placeholder="gsk_..." style="width: 100%" />
-        <div class="note">API key is stored securely and masked for safety</div>
+        <div class="note">Stored in this browser and sent to your selected provider.</div>
         <div id="groqApiKeyError" class="error"></div>
       </div>
 
@@ -273,6 +79,7 @@
         <select id="transcriptionModel">
           <option value="">Loading...</option>
         </select>
+        <input type="text" id="customTranscriptionModel" placeholder="Or enter a model ID" aria-label="Custom transcription model ID" />
         <div class="note" id="transcriptionModelNote"></div>
       </div>
 
@@ -281,6 +88,7 @@
         <select id="translationModel">
           <option value="">Loading...</option>
         </select>
+        <input type="text" id="customTranslationModel" placeholder="Or enter a model ID" aria-label="Custom translation model ID" />
         <div class="note" id="translationModelNote"></div>
       </div>
 
@@ -321,10 +129,11 @@
       </div>
 
       <div class="form-group">
-        <label for="summarizationModel">Summary Model</label>
+        <label for="summarizationModel">Summary &amp; Chat Model</label>
         <select id="summarizationModel">
           <option value="">Loading...</option>
         </select>
+        <input type="text" id="customSummarizationModel" placeholder="Or enter a model ID" aria-label="Custom summary model ID" />
       </div>
     </div>
 
@@ -352,9 +161,10 @@
     </div>
 
     <button id="saveBtn">Save Settings</button>
-    <button id="clearCacheBtn" class="btn-danger">Clear Server Cache</button>
+    <button id="clearCacheBtn" class="btn-danger">Clear Cache</button>
     <div id="status" class="status"></div>
 
+    </main>
     <script src="popup.js"></script>
   </body>
 </html>

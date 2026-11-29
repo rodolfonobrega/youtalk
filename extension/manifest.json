@@ -1,45 +1,47 @@
 {
-    "manifest_version": 3,
-    "name": "YouTube AI Subtitles",
-    "version": "1.0",
-    "description": "Generate and translate subtitles for YouTube videos using OpenAI/OpenRouter.",
-    "permissions": [
-        "activeTab",
-        "storage",
-        "scripting"
-    ],
-    "host_permissions": [
-        "*://*.youtube.com/*",
-        "http://localhost:8000/*"
-    ],
-    "action": {
-        "default_popup": "popup.html",
-        "default_icon": {
-            "16": "images/icon16.png",
-            "48": "images/icon48.png",
-            "128": "images/icon128.png"
-        }
-    },
-    "background": {
-        "service_worker": "background.js"
-    },
-    "content_scripts": [
-        {
-            "matches": [
-                "*://*.youtube.com/watch*"
-            ],
-            "js": [
-                "marked.umd.js",
-                "content.js"
-            ],
-            "css": [
-                "styles.css"
-            ]
-        }
-    ],
-    "icons": {
-        "16": "images/icon16.png",
-        "48": "images/icon48.png",
-        "128": "images/icon128.png"
+  "manifest_version": 3,
+  "name": "YouTalk — Chat, subtitles & summaries for YouTube",
+  "version": "1.0",
+  "description": "Read, translate, summarize, and chat with YouTube videos.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*",
+    "https://api.openai.com/*",
+    "https://api.groq.com/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "images/icon16.png",
+      "48": "images/icon48.png",
+      "128": "images/icon128.png"
     }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/watch*"
+      ],
+      "js": [
+        "marked.umd.js",
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "images/icon16.png",
+    "48": "images/icon48.png",
+    "128": "images/icon128.png"
+  }
 }

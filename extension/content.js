@@ -58,25 +58,152 @@ function isExtensionContextInvalid() {
   }
 }
 
-// Backend availability check
-async function checkBackendAvailability() {
-  if (isExtensionContextInvalid()) return false;
-
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-    const response = await fetch('http://127.0.0.1:8000/health', {
-      method: 'GET',
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-    return response.ok;
-  } catch (error) {
-    console.warn('Backend not available:', error.message);
-    return false;
+// Read the transcript exposed by the current YouTube page.
+async function readYouTubeTranscript() {
+  const videoId = getVideoId(location.href);
+  const readSegments = () => {
+    const panels = [...document.querySelectorAll('ytd-engagement-panel-section-list-renderer')];
+    const panel = panels.find((item) => item.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED' && item.querySelector('transcript-segment-view-model, ytd-transcript-segment-renderer'));
+    if (!panel) return [];
+    const nodes = [...panel.querySelectorAll('transcript-segment-view-model, ytd-transcript-segment-renderer')];
+    return nodes.map((node) => {
+      const time = node.querySelector('[class*=Timestamp]:not([class*=A11y]), .segment-timestamp')?.textContent?.trim();
+      const text = node.querySelector('[role=text], .segment-text')?.textContent?.trim();
+      if (!time || !text || !/^\d+:\d{2}(?::\d{2})?$/.test(time)) return null;
+      return { start: time.split(':').reduce((total, part) => total * 60 + Number(part), 0), text };
+    }).filter(Boolean).filter((item, index, all) => !index || item.start > all[index - 1].start);
+  };
+  let segments = readSegments();
+  if (!segments.length) {
+    const controls = [...document.querySelectorAll('button, [role=button], [role=tab]')].filter((node) => node.getClientRects().length && !node.disabled);
+    let control = controls.find((node) => /^(mostrar transcrição|show transcript|show transcription|transcrição|transcript)$/i.test((node.getAttribute('aria-label') || node.innerText || '').trim()));
+    if (!control) {
+      const candidates = controls.slice(0, 150).map((node, index) => ({ index, label: (node.getAttribute('aria-label') || node.innerText || '').trim().slice(0, 150), html: node.outerHTML.slice(0, 500) }));
+      const result = await chrome.runtime.sendMessage({ action: 'identify_transcript_element', candidates });
+      if (result.error) throw new Error(result.error);
+      control = controls[result.index];
+    }
+    if (!control) throw new Error('Could not find the YouTube transcript control.');
+    control.click();
+    for (let i = 0; i < 30; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (getVideoId(location.href) !== videoId) throw new Error('The video changed while loading the transcript.');
+      segments = readSegments();
+      if (segments.length) break;
+    }
   }
+  if (!segments.length) {
+    // If YouTube changes its element names, ask the selected model to identify
+    // a representative timestamped row, then read its sibling rows as data.
+    const timePattern = /^\d+:\d{2}(?::\d{2})?$/;
+    const timestamps = [...document.querySelectorAll('ytd-engagement-panel-section-list-renderer *')]
+      .filter((node) => node.children.length === 0 && timePattern.test(node.textContent.trim()) && node.getClientRects().length);
+    const rows = [...new Set(timestamps.map((node) => node.parentElement))].filter((node) => node && node.textContent.trim().length > 15).slice(0, 30);
+    if (rows.length) {
+      const candidates = rows.map((node, index) => ({ index, html: node.outerHTML.slice(0, 1200) }));
+      const choice = await chrome.runtime.sendMessage({ action: 'identify_transcript_element', kind: 'segment', candidates });
+      if (!choice.error && rows[choice.index]) {
+        const row = rows[choice.index];
+        const siblings = [...row.parentElement.children].filter((node) => node.tagName === row.tagName);
+        segments = siblings.map((node) => {
+          const leaves = [...node.querySelectorAll('*')].filter((child) => child.children.length === 0);
+          const time = leaves.find((child) => timePattern.test(child.textContent.trim()))?.textContent.trim();
+          const text = leaves.map((child) => child.textContent.trim()).filter((text) => text.length > 5 && !timePattern.test(text)).sort((a, b) => b.length - a.length)[0];
+          return time && text ? { start: time.split(':').reduce((total, part) => total * 60 + Number(part), 0), text } : null;
+        }).filter(Boolean);
+      }
+    }
+  }
+  if (!segments.length) throw new Error('YouTube did not provide a transcript for this video.');
+  return segments;
+}
+
+// Record the actual player audio when YouTube has no transcript. Recording is
+// in real time; each independent WebM chunk stays below provider size limits.
+async function transcribePlayerAudio() {
+  const video = document.querySelector('video');
+  const videoId = getVideoId(location.href);
+  if (!video || !Number.isFinite(video.duration) || !video.captureStream || !window.MediaRecorder) {
+    throw new Error('Audio transcription is unavailable for this video or browser.');
+  }
+  const originalTime = video.currentTime;
+  const wasPaused = video.paused;
+  const originalRate = video.playbackRate;
+  const segments = [];
+  let stream;
+  try {
+    video.pause();
+    video.playbackRate = 1;
+    video.currentTime = 0;
+    if (video.seeking) await new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }));
+    stream = video.captureStream();
+    if (!stream.getAudioTracks().length) throw new Error('The YouTube player did not expose an audio track.');
+    while (video.currentTime < video.duration - 0.1 && !video.ended) {
+      const offset = video.currentTime;
+      const recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32000 });
+      const parts = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) parts.push(event.data); };
+      const recorded = new Promise((resolve, reject) => {
+        recorder.onstop = () => resolve(new Blob(parts, { type: 'audio/webm' }));
+        recorder.onerror = () => reject(new Error('Audio recording failed.'));
+      });
+      recorder.start();
+      await video.play();
+      await new Promise((resolve, reject) => {
+        const timer = setInterval(() => {
+          if (getVideoId(location.href) !== videoId) {
+            clearInterval(timer);
+            recorder.stop();
+            reject(new Error('The video changed during transcription.'));
+          } else if (video.ended || video.currentTime >= video.duration - 0.1 || video.currentTime >= offset + 180) {
+            clearInterval(timer);
+            video.pause();
+            recorder.stop();
+            resolve();
+          } else {
+            updateProgress('Recording audio in real time…', Math.min(80, Math.round(80 * video.currentTime / video.duration)), 'Keep the video playing until transcription finishes.');
+          }
+        }, 500);
+      });
+      const blob = await recorded;
+      const audio = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('Could not read recorded audio.'));
+        reader.readAsDataURL(blob);
+      });
+      updateProgress('Transcribing audio…', Math.min(85, Math.round(80 * video.currentTime / video.duration)));
+      const result = await chrome.runtime.sendMessage({ action: 'transcribe_audio_chunk', audio, offset });
+      if (result.error) throw new Error(result.error);
+      segments.push(...result.segments);
+    }
+    if (!segments.length) throw new Error('The transcription provider returned no speech.');
+    return segments;
+  } finally {
+    stream?.getTracks().forEach((track) => track.stop());
+    if (getVideoId(location.href) === videoId) {
+      video.pause();
+      video.currentTime = originalTime;
+      video.playbackRate = originalRate;
+      if (!wasPaused) video.play().catch(() => {});
+    }
+  }
+}
+
+async function getTranscript() {
+  const videoId = getVideoId(location.href);
+  const cacheKey = `yt_transcript_cache_${videoId}`;
+  const cached = (await chrome.storage.local.get(cacheKey))[cacheKey];
+  if (cached && Date.now() - cached.cachedAt < 7 * 86400000 && cached.segments?.length) return cached.segments;
+  let segments;
+  try {
+    segments = await readYouTubeTranscript();
+  } catch (error) {
+    console.warn('YouTube transcript unavailable; recording audio:', error.message);
+    segments = await transcribePlayerAudio();
+  }
+  if (videoId && getVideoId(location.href) === videoId) await chrome.storage.local.set({ [cacheKey]: { segments, cachedAt: Date.now() } });
+  return segments;
 }
 
 // Progress bar overlay
@@ -85,16 +212,14 @@ function showProgress(stage, progress, details = '', customTitle = null) {
   if (!overlay) {
     overlay = document.createElement('div');
     overlay.id = 'ai-progress-overlay';
-    overlay.innerHTML = `
-      <div id="ai-progress-content">
-        <div id="ai-progress-title">AI Processing...</div>
-        <div id="ai-progress-bar-container">
-          <div id="ai-progress-bar"></div>
-        </div>
-        <div id="ai-progress-stage">Initializing...</div>
-        <div id="ai-progress-details"></div>
-      </div>
-    `;
+    const content = document.createElement('div'); content.id = 'ai-progress-content';
+    const title = document.createElement('div'); title.id = 'ai-progress-title'; title.textContent = 'AI Processing...';
+    const barContainer = document.createElement('div'); barContainer.id = 'ai-progress-bar-container';
+    const bar = document.createElement('div'); bar.id = 'ai-progress-bar'; barContainer.appendChild(bar);
+    const stageText = document.createElement('div'); stageText.id = 'ai-progress-stage'; stageText.textContent = 'Initializing...';
+    const detailsText = document.createElement('div'); detailsText.id = 'ai-progress-details';
+    content.append(title, barContainer, stageText, detailsText);
+    overlay.appendChild(content);
     document.body.appendChild(overlay);
   }
 
@@ -180,6 +305,33 @@ function applyYouTubeThemeVariables(panel) {
   }
 }
 
+// Render a limited Markdown subset without inserting model-provided HTML.
+function renderSummaryMarkdown(parent, text) {
+  if (typeof marked === 'undefined' || typeof marked.lexer !== 'function') { parent.textContent = text; return; }
+  const renderInline = (target, tokens) => {
+    for (const token of tokens || []) {
+      if (token.type === 'strong' || token.type === 'em' || token.type === 'codespan') {
+        const node = document.createElement(token.type === 'strong' ? 'strong' : token.type === 'em' ? 'em' : 'code');
+        if (token.tokens) renderInline(node, token.tokens); else node.textContent = token.text || '';
+        target.appendChild(node);
+      } else if (token.type === 'br') target.appendChild(document.createElement('br'));
+      else if (token.tokens) renderInline(target, token.tokens);
+      else target.appendChild(document.createTextNode(token.text || token.raw || ''));
+    }
+  };
+  for (const token of marked.lexer(text)) {
+    if (token.type === 'space') continue;
+    if (token.type === 'list') {
+      const list = document.createElement(token.ordered ? 'ol' : 'ul');
+      for (const item of token.items) { const li = document.createElement('li'); renderInline(li, item.tokens); list.appendChild(li); }
+      parent.appendChild(list); continue;
+    }
+    const block = document.createElement(token.type === 'heading' ? 'h3' : token.type === 'code' ? 'pre' : 'p');
+    if (token.tokens) renderInline(block, token.tokens); else block.textContent = token.text || token.raw || '';
+    parent.appendChild(block);
+  }
+}
+
 function showSummary(data) {
   console.log('[AI Summary] showSummary called', data);
 
@@ -197,31 +349,15 @@ function showSummary(data) {
     console.log('[AI Summary] Creating new panel');
     panel = document.createElement('div');
     panel.id = 'ai-summary-panel';
-    panel.innerHTML = `
-      <div id="ai-summary-panel-header">
-        <div class="ai-summary-title">
-          <svg viewBox="0 0 24 24">
-            <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M16,11V18.1L13.9,16L11,18.9L8.1,16L11,13.1L8.9,11H16Z"/>
-          </svg>
-          <span>Video Summary</span>
-        </div>
-        <div class="ai-summary-actions">
-          <button class="ai-summary-btn" data-action="copy" title="Copy to clipboard">
-            <svg viewBox="0 0 24 24">
-              <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
-            </svg>
-          </button>
-          <button class="ai-summary-btn" data-action="font-decrease" title="Decrease font size">A-</button>
-          <button class="ai-summary-btn" data-action="font-increase" title="Increase font size">A+</button>
-          <button class="ai-summary-btn" data-action="collapse" title="Collapse">
-            <svg viewBox="0 0 24 24">
-              <path d="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div id="ai-summary-content"></div>
-    `;
+    const header = document.createElement('div'); header.id = 'ai-summary-panel-header';
+    const title = document.createElement('div'); title.className = 'ai-summary-title'; title.textContent = 'Video Summary';
+    const actions = document.createElement('div'); actions.className = 'ai-summary-actions';
+    for (const [action, label, tip] of [['copy', '⧉', 'Copy to clipboard'], ['font-decrease', 'A-', 'Decrease font size'], ['font-increase', 'A+', 'Increase font size'], ['collapse', '⌃', 'Collapse']]) {
+      const button = document.createElement('button'); button.className = 'ai-summary-btn'; button.dataset.action = action; button.title = tip; button.textContent = label; actions.appendChild(button);
+    }
+    header.append(title, actions);
+    const body = document.createElement('div'); body.id = 'ai-summary-content';
+    panel.append(header, body);
 
     setupSummaryPanelEvents(panel);
     loadSummaryPreferences(panel);
@@ -229,55 +365,25 @@ function showSummary(data) {
 
   const content = panel.querySelector('#ai-summary-content');
 
-  // Build HTML with summary and clickable key moments
-  let html = '';
-
-  // Summary section
-  html += '<div class="ai-summary-text">';
-  if (typeof marked !== 'undefined') {
-    html += marked.parse(summaryText);
-  } else {
-    html += summaryText
-      .replace(/\n\n/g, '<br><br>')
-      .replace(/\n/g, '<br>')
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/^- (.*)/gm, '• $1');
-  }
-  html += '</div>';
-
-  // Key moments section
-  if (keyMoments.length > 0) {
-    html += '<div class="ai-summary-moments">';
-    html += '<h3>Key Moments</h3>';
-    html += '<ul class="ai-moments-list">';
-
+  content.replaceChildren();
+  const summary = document.createElement('div'); summary.className = 'ai-summary-text';
+  renderSummaryMarkdown(summary, summaryText);
+  content.appendChild(summary);
+  if (Array.isArray(keyMoments) && keyMoments.length) {
+    const section = document.createElement('div'); section.className = 'ai-summary-moments';
+    const title = document.createElement('h3'); title.textContent = 'Key Moments'; section.appendChild(title);
+    const list = document.createElement('ul'); list.className = 'ai-moments-list';
     keyMoments.forEach((moment) => {
-      const timestamp = moment.timestamp || '00:00';
-      const description = moment.description || '';
-      html += `
-        <li class="ai-moment-item" data-timestamp="${timestamp}">
-          <span class="ai-moment-time">${timestamp}</span>
-          <span class="ai-moment-desc">${description}</span>
-        </li>
-      `;
+      const timestamp = String(moment.timestamp || '00:00');
+      if (!/^\d{1,3}:\d{2}(?::\d{2})?$/.test(timestamp)) return;
+      const item = document.createElement('li'); item.className = 'ai-moment-item'; item.dataset.timestamp = timestamp;
+      const time = document.createElement('span'); time.className = 'ai-moment-time'; time.textContent = timestamp;
+      const description = document.createElement('span'); description.className = 'ai-moment-desc'; description.textContent = String(moment.description || '');
+      item.append(time, description); item.style.cursor = 'pointer'; item.title = 'Click to jump to this moment';
+      item.addEventListener('click', () => seekToTimestamp(timestamp)); list.appendChild(item);
     });
-
-    html += '</ul>';
-    html += '</div>';
+    section.appendChild(list); content.appendChild(section);
   }
-
-  content.innerHTML = html;
-
-  // Add click handlers for key moments
-  content.querySelectorAll('.ai-moment-item').forEach((item) => {
-    item.addEventListener('click', () => {
-      const timestamp = item.dataset.timestamp;
-      seekToTimestamp(timestamp);
-    });
-    item.style.cursor = 'pointer';
-    item.title = 'Click to jump to this moment';
-  });
 
   applyYouTubeThemeVariables(panel);
   injectSummaryPanel(panel);
@@ -359,28 +465,28 @@ function setupSummaryPanelEvents(panel) {
     const content = panel.querySelector('#ai-summary-content');
 
     switch (action) {
-      case 'copy': {
-        const textToCopy = content.innerText;
-        try {
-          await navigator.clipboard.writeText(textToCopy);
-          showSummaryToast('Copied to clipboard!');
-        } catch (err) {
-          showSummaryToast('Failed to copy');
-        }
-        break;
+    case 'copy': {
+      const textToCopy = content.innerText;
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        showSummaryToast('Copied to clipboard!');
+      } catch (err) {
+        showSummaryToast('Failed to copy');
       }
+      break;
+    }
 
-      case 'font-decrease':
-        adjustSummaryFont(content, -1);
-        break;
+    case 'font-decrease':
+      adjustSummaryFont(content, -1);
+      break;
 
-      case 'font-increase':
-        adjustSummaryFont(content, 1);
-        break;
+    case 'font-increase':
+      adjustSummaryFont(content, 1);
+      break;
 
-      case 'collapse':
-        toggleSummaryCollapse(panel, content);
-        break;
+    case 'collapse':
+      toggleSummaryCollapse(panel, content);
+      break;
     }
   });
 }
@@ -405,14 +511,8 @@ function toggleSummaryCollapse(panel, content) {
 }
 
 function updateCollapseIcon(panel) {
-  const btn = panel.querySelector('[data-action="collapse"] svg');
-  const isCollapsed = panel.querySelector('#ai-summary-content').classList.contains('collapsed');
-
-  if (isCollapsed) {
-    btn.innerHTML = '<path d="M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z"/>';
-  } else {
-    btn.innerHTML = '<path d="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"/>';
-  }
+  const button = panel.querySelector('[data-action="collapse"]');
+  button.textContent = panel.querySelector('#ai-summary-content').classList.contains('collapsed') ? '⌄' : '⌃';
 }
 
 function showSummaryToast(message) {
@@ -551,7 +651,8 @@ async function getCachedSubtitles(videoId) {
 
   if (!chrome.storage || !chrome.storage.local) return null;
   try {
-    const cacheKey = CACHE_PREFIX + videoId;
+    const { targetLanguage = 'en', provider = 'groq', translationModel = '' } = await chrome.storage.local.get(['targetLanguage', 'provider', 'translationModel']);
+    const cacheKey = CACHE_PREFIX + videoId + '_' + targetLanguage + '_' + provider + '_' + translationModel;
     const cached = await chrome.storage.local.get(cacheKey);
     if (cached[cacheKey]) {
       const data = cached[cacheKey];
@@ -583,7 +684,8 @@ async function getCachedSubtitles(videoId) {
 async function setCachedSubtitles(videoId, vtt) {
   if (!chrome.storage || !chrome.storage.local) return;
   try {
-    const cacheKey = CACHE_PREFIX + videoId;
+    const { targetLanguage = 'en', provider = 'groq', translationModel = '' } = await chrome.storage.local.get(['targetLanguage', 'provider', 'translationModel']);
+    const cacheKey = CACHE_PREFIX + videoId + '_' + targetLanguage + '_' + provider + '_' + translationModel;
     await chrome.storage.local.set({
       [cacheKey]: {
         vtt: vtt,
@@ -607,7 +709,8 @@ async function getCachedSummary(videoId, lang) {
 
   if (!chrome.storage || !chrome.storage.local) return null;
   try {
-    const cacheKey = SUMMARY_CACHE_PREFIX + videoId + '_' + lang;
+    const { provider = 'groq', summarizationModel = '' } = await chrome.storage.local.get(['provider', 'summarizationModel']);
+    const cacheKey = SUMMARY_CACHE_PREFIX + videoId + '_' + lang + '_' + provider + '_' + summarizationModel;
     const cached = await chrome.storage.local.get(cacheKey);
     if (cached[cacheKey]) {
       const data = cached[cacheKey];
@@ -642,7 +745,8 @@ async function getCachedSummary(videoId, lang) {
 async function setCachedSummary(videoId, lang, data) {
   if (!chrome.storage || !chrome.storage.local) return;
   try {
-    const cacheKey = SUMMARY_CACHE_PREFIX + videoId + '_' + lang;
+    const { provider = 'groq', summarizationModel = '' } = await chrome.storage.local.get(['provider', 'summarizationModel']);
+    const cacheKey = SUMMARY_CACHE_PREFIX + videoId + '_' + lang + '_' + provider + '_' + summarizationModel;
     await chrome.storage.local.set({
       [cacheKey]: {
         summary: data.summary,
@@ -697,6 +801,16 @@ let cachedSubtitles = null;
 let subtitlesVisible = false;
 let subtitleInterval = null;
 let currentVideoUrl = null;
+let chatVideoId = null;
+let chatHistory = [];
+let chatPort = null;
+
+function resetVideoChat() {
+  chatVideoId = null;
+  chatHistory = [];
+  if (chatPort) { chatPort.disconnect(); chatPort = null; }
+  document.getElementById('fala-chat-panel')?.remove();
+}
 
 function clearSubtitleState() {
   cachedSubtitles = null;
@@ -726,6 +840,7 @@ function checkVideoChange() {
   if (currentVideoUrl && currentVideoUrl !== newUrl) {
     console.log('AI Subtitles: Video changed, clearing state');
     clearSubtitleState();
+    if (getVideoId(currentVideoUrl) !== getVideoId(newUrl)) resetVideoChat();
   }
 
   currentVideoUrl = newUrl;
@@ -750,11 +865,7 @@ function injectButton() {
   const btn = document.createElement('button');
   btn.id = 'ai-subtitle-btn';
   btn.className = 'ytp-button';
-  btn.innerHTML = `
-    <svg height="24px" version="1.1" viewBox="0 0 24 24" width="24px" fill="#fff">
-      <path d="M19,9l1.25-2.75L23,5l-2.75-1.25L19,1l-1.25,2.75L15,5l2.75,1.25L19,9z M19,15l-1.25,2.75L15,19l2.75,1.25L19,23 l1.25-2.75L23,19l-2.75-1.25L19,15z M11.5,9.5L9,4L6.5,9.5L1,12l5.5,2.5L9,20l2.5-5.5L17,12L11.5,9.5z"></path>
-    </svg>
-  `;
+  addPlayerIcon(btn, 'M19,9l1.25-2.75L23,5l-2.75-1.25L19,1l-1.25,2.75L15,5l2.75,1.25L19,9z M19,15l-1.25,2.75L15,19l2.75,1.25L19,23 l1.25-2.75L23,19l-2.75-1.25L19,15z M11.5,9.5L9,4L6.5,9.5L1,12l5.5,2.5L9,20l2.5-5.5L17,12L11.5,9.5z');
   btn.title = 'Generate AI Subtitles';
   btn.style.opacity = 1;
   btn.style.cursor = 'pointer';
@@ -773,11 +884,7 @@ function injectButton() {
   const summaryBtn = document.createElement('button');
   summaryBtn.id = 'ai-summary-btn';
   summaryBtn.className = 'ytp-button';
-  summaryBtn.innerHTML = `
-    <svg height="24px" version="1.1" viewBox="0 0 24 24" width="24px" fill="#fff">
-      <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M13,13V16H7V13H10V12H8V14H12V13H13M16,11V14H14V11H15V10H17V11H16Z"></path>
-    </svg>
-  `;
+  addPlayerIcon(summaryBtn, 'M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M13,13V16H7V13H10V12H8V14H12V13H13M16,11V14H14V11H15V10H17V11H16Z');
   summaryBtn.title = 'Generate AI Summary';
   summaryBtn.style.opacity = 1;
   summaryBtn.style.cursor = 'pointer';
@@ -793,15 +900,130 @@ function injectButton() {
 
   summaryBtn.addEventListener('click', handleSummaryButtonClick);
 
+  const chatBtn = document.createElement('button');
+  chatBtn.id = 'fala-chat-btn';
+  chatBtn.className = 'ytp-button';
+  chatBtn.title = 'Chat with this video';
+  chatBtn.setAttribute('aria-label', chatBtn.title);
+  addPlayerIcon(chatBtn, 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h12V8zm0 4v2h8v-2z');
+  chatBtn.addEventListener('click', openVideoChat);
+
   const settingsBtn = document.querySelector('.ytp-settings-button');
   if (settingsBtn && settingsBtn.parentNode === controls) {
     controls.insertBefore(btn, settingsBtn);
     controls.insertBefore(summaryBtn, settingsBtn);
+    controls.insertBefore(chatBtn, settingsBtn);
   } else {
     controls.insertBefore(btn, controls.firstChild);
     controls.insertBefore(summaryBtn, controls.firstChild);
+    controls.insertBefore(chatBtn, controls.firstChild);
   }
   console.log('AI Subtitles: Buttons injected successfully');
+}
+
+function addPlayerIcon(button, pathData) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '24');
+  svg.setAttribute('height', '24');
+  svg.setAttribute('fill', 'currentColor');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', pathData);
+  svg.appendChild(path);
+  button.appendChild(svg);
+}
+
+function openVideoChat() {
+  let panel = document.getElementById('fala-chat-panel');
+  if (panel) { panel.hidden = !panel.hidden; return; }
+  chatVideoId = getVideoId(location.href);
+  panel = document.createElement('section');
+  panel.id = 'fala-chat-panel';
+  panel.setAttribute('aria-label', 'Chat with this video');
+  const header = document.createElement('header');
+  const heading = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = 'Chat with this video';
+  const subtitle = document.createElement('span');
+  subtitle.textContent = 'Ask about what you are watching';
+  heading.append(title, subtitle);
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'fala-chat-close'; close.setAttribute('aria-label', 'Close chat'); close.textContent = '×';
+  header.append(heading, close);
+  const messages = document.createElement('div');
+  messages.className = 'fala-chat-messages'; messages.setAttribute('role', 'log'); messages.setAttribute('aria-live', 'polite');
+  const hint = document.createElement('p'); hint.className = 'fala-chat-hint'; hint.textContent = 'Ask a question about the video. YouTalk uses its transcript to answer.'; messages.append(hint);
+  const status = document.createElement('div'); status.className = 'fala-chat-status'; status.setAttribute('role', 'status');
+  const form = document.createElement('form'); form.className = 'fala-chat-form';
+  const label = document.createElement('label'); label.className = 'fala-chat-label'; label.htmlFor = 'fala-chat-input'; label.textContent = 'Your question';
+  const input = document.createElement('textarea'); input.id = 'fala-chat-input'; input.rows = 2; input.maxLength = 8000; input.placeholder = 'What would you like to know?'; input.required = true;
+  const submit = document.createElement('button'); submit.type = 'submit'; submit.textContent = 'Send';
+  form.append(label, input, submit);
+  panel.append(header, messages, status, form);
+  const parent = document.querySelector('#secondary-inner') || document.querySelector('#below') || document.body;
+  parent.prepend(panel);
+  panel.querySelector('.fala-chat-close').addEventListener('click', () => { panel.hidden = true; });
+  panel.querySelector('.fala-chat-form').addEventListener('submit', (event) => { event.preventDefault(); sendVideoChat(panel); });
+  panel.querySelector('textarea').focus();
+  panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+async function sendVideoChat(panel) {
+  const input = panel.querySelector('textarea');
+  const question = input.value.trim();
+  if (!question || chatPort) return;
+  const videoId = chatVideoId;
+  const button = panel.querySelector('button[type=submit]');
+  const status = panel.querySelector('.fala-chat-status');
+  const messages = panel.querySelector('.fala-chat-messages');
+  input.disabled = true;
+  button.disabled = true;
+  status.textContent = 'Preparing the video transcript…';
+  const turn = document.createElement('p');
+  turn.className = 'fala-chat-user';
+  turn.textContent = question;
+  messages.appendChild(turn);
+  input.value = '';
+  let activePort = null;
+  try {
+    const settings = await chrome.storage.local.get(['provider', 'openaiApiKey', 'groqApiKey', 'baseUrl', 'summarizationModel']);
+    const provider = settings.provider || 'groq';
+    const apiKey = provider === 'groq' ? settings.groqApiKey : settings.openaiApiKey;
+    if (!apiKey) throw new Error('Add your API key in the extension settings.');
+    const segments = await getTranscript();
+    hideProgress();
+    if (getVideoId(location.href) !== videoId || !panel.isConnected) return;
+    status.textContent = 'Thinking…';
+    const port = chrome.runtime.connect({ name: 'fala-chat-port' });
+    activePort = port;
+    chatPort = port;
+    const response = await new Promise((resolve, reject) => {
+      const keepAlive = setInterval(() => port.postMessage({ action: 'ping' }), 10000);
+      port.onMessage.addListener((message) => {
+        if (message.action !== 'chat_result' && message.action !== 'error') return;
+        clearInterval(keepAlive);
+        if (message.action === 'error') reject(new Error(message.error));
+        else resolve(message.data);
+      });
+      port.onDisconnect.addListener(() => { clearInterval(keepAlive); reject(new Error('Connection lost. Try again.')); });
+      port.postMessage({ action: 'chat', data: { provider, api_key: apiKey, base_url: settings.baseUrl || '', model: settings.summarizationModel || (provider === 'groq' ? 'openai/gpt-oss-20b' : 'gpt-4o-mini'), segments, messages: [...chatHistory, { role: 'user', content: question }] } });
+    });
+    if (getVideoId(location.href) !== videoId || !panel.isConnected) return;
+    chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: response.answer });
+    const answer = document.createElement('p');
+    answer.className = 'fala-chat-answer';
+    answer.textContent = response.answer;
+    messages.appendChild(answer);
+    status.textContent = response.truncated ? 'Long video: answer uses selected transcript excerpts.' : '';
+  } catch (error) {
+    if (panel.isConnected) { status.textContent = error.message; input.value = question; turn.remove(); }
+  } finally {
+    hideProgress();
+    if (activePort && chatPort === activePort) { activePort.disconnect(); chatPort = null; }
+    input.disabled = false;
+    button.disabled = false;
+    if (panel.isConnected) messages.scrollTop = messages.scrollHeight;
+  }
 }
 
 async function handleSubtitleButtonClick() {
@@ -821,26 +1043,6 @@ async function generateSummary() {
   if (btn) {
     btn.disabled = true;
     btn.style.opacity = 0.3;
-  }
-
-  updateProgress('Checking backend...', 2, '', 'Generating Summary');
-
-  const backendAvailable = await checkBackendAvailability();
-  if (!backendAvailable) {
-    hideProgress();
-    showOverlay(
-      'Backend not running!\n\n' +
-        'To start it:\n' +
-        '• Docker: make docker-up\n' +
-        '• Local: make dev\n\n' +
-        'Then refresh this page.',
-      10000
-    );
-    if (btn) {
-      btn.disabled = false;
-      btn.style.opacity = 1;
-    }
-    return;
   }
 
   updateProgress('Checking settings...', 5, '', 'Generating Summary');
@@ -899,6 +1101,8 @@ async function generateSummary() {
 
     updateProgress('Checking cache...', 8, '', 'Generating Summary');
 
+    updateProgress('Loading YouTube transcript...', 10, '', 'Generating Summary');
+    const segments = await getTranscript();
     const port = chrome.runtime.connect({ name: 'summary-port' });
 
     const keepAliveInterval = setInterval(() => {
@@ -984,6 +1188,8 @@ async function generateSummary() {
       action: 'summarize',
       data: {
         video_url: videoUrl,
+        segments,
+        duration: document.querySelector('video')?.duration || 0,
         api_key: apiKey,
         base_url: baseUrl || '',
         summary_language: summaryLanguage || 'en',
@@ -992,7 +1198,7 @@ async function generateSummary() {
       },
     });
 
-    console.log('AI Subtitles: Sending summary request to backend');
+    console.log('AI Subtitles: Sending summary request to AI provider');
 
     port.onDisconnect.addListener(() => {
       clearInterval(keepAliveInterval);
@@ -1011,26 +1217,7 @@ async function generateSummary() {
     console.error(err);
     let errorMessage = err.message;
 
-    if (err.name === 'TypeError' && errorMessage.includes('fetch')) {
-      showOverlay(
-        'Backend not running!\n\n' +
-          'To start it:\n' +
-          '• Docker: make docker-up\n' +
-          '• Local: make dev\n\n' +
-          'Then try again.',
-        10000
-      );
-    } else if (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError')) {
-      showOverlay(
-        'Cannot connect to backend.\n\n' +
-          'Make sure the backend is running:\n' +
-          '• Docker: make docker-up\n' +
-          '• Local: make dev',
-        8000
-      );
-    } else {
-      showOverlay(`Error: ${errorMessage}`, 5000);
-    }
+    showOverlay(`Error: ${errorMessage}`, 5000);
 
     if (btn) {
       btn.disabled = false;
@@ -1073,26 +1260,6 @@ async function generateSubtitles() {
   if (btn) {
     btn.disabled = true;
     btn.style.opacity = 0.3;
-  }
-
-  updateProgress('Checking backend...', 2, '', 'Generating Subtitles');
-
-  const backendAvailable = await checkBackendAvailability();
-  if (!backendAvailable) {
-    hideProgress();
-    showOverlay(
-      'Backend not running!\n\n' +
-        'To start it:\n' +
-        '• Docker: make docker-up\n' +
-        '• Local: make dev\n\n' +
-        'Then refresh this page.',
-      10000
-    );
-    if (btn) {
-      btn.disabled = false;
-      btn.style.opacity = 1;
-    }
-    return;
   }
 
   // Check for cached subtitles
@@ -1166,6 +1333,8 @@ async function generateSubtitles() {
 
     updateProgress('Checking cache...', 8, '', 'Generating Subtitles');
 
+    updateProgress('Loading YouTube transcript...', 10, '', 'Generating Subtitles');
+    const segments = await getTranscript();
     const port = chrome.runtime.connect({ name: 'transcription-port' });
 
     const keepAliveInterval = setInterval(() => {
@@ -1262,6 +1431,8 @@ async function generateSubtitles() {
       action: 'transcribe',
       data: {
         video_url: videoUrl,
+        segments,
+        duration: document.querySelector('video')?.duration || 0,
         api_key: apiKey,
         base_url: baseUrl || '',
         target_language: targetLanguage || 'en',
@@ -1271,7 +1442,7 @@ async function generateSubtitles() {
       },
     });
 
-    console.log('AI Subtitles: Sending request to backend');
+    console.log('AI Subtitles: Sending request to AI provider');
 
     port.onDisconnect.addListener(() => {
       clearInterval(keepAliveInterval);
@@ -1290,26 +1461,7 @@ async function generateSubtitles() {
     console.error(err);
     let errorMessage = err.message;
 
-    if (err.name === 'TypeError' && errorMessage.includes('fetch')) {
-      showOverlay(
-        'Backend not running!\n\n' +
-          'To start it:\n' +
-          '• Docker: make docker-up\n' +
-          '• Local: make dev\n\n' +
-          'Then try again.',
-        10000
-      );
-    } else if (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError')) {
-      showOverlay(
-        'Cannot connect to backend.\n\n' +
-          'Make sure the backend is running:\n' +
-          '• Docker: make docker-up\n' +
-          '• Local: make dev',
-        8000
-      );
-    } else {
-      showOverlay(`Error: ${errorMessage}`, 5000);
-    }
+    showOverlay(`Error: ${errorMessage}`, 5000);
 
     if (btn) {
       btn.disabled = false;

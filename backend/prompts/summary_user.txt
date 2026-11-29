@@ -1,3 +1,0 @@
-Summarize this video transcript in {target_language}:
-
-{transcript}
