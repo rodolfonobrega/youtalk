@@ -4,6 +4,8 @@
 
 **Watch the video. Follow the words. Keep the useful parts.**
 
+![YouTalk dual subtitles, clickable summary, and video chat](docs/images/workflow.gif)
+
 YouTalk adds translated subtitles, summaries, and a chat about the video to YouTube, using the AI provider and models you choose. It runs as a browser extension: there is no Python setup, server, or Docker container to start.
 
 Use the YouTube transcript when one is available. When it is not, YouTalk can capture the player's audio and send it to your transcription model. The resulting text can be translated into your chosen language or turned into a summary with clickable moments.
