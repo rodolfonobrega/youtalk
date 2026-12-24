@@ -15,8 +15,28 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const keyValues = Object.values(keys);
   const baseUrlProviders = new Set(['openai', 'gemini', 'custom']);
+  const MODEL_CACHE_TTL_MS = 60 * 60 * 1000;
   let requestId = 0;
   let initialized = false;
+
+  async function readModelCache(cacheKey) {
+    try {
+      const store = await chrome.storage.local.get('modelCatalogCache');
+      const entry = store?.modelCatalogCache?.[cacheKey];
+      if (entry && Date.now() - entry.fetchedAt < MODEL_CACHE_TTL_MS && entry.data) {
+        return entry.data;
+      }
+    } catch { /* ignore cache read error */ }
+    return null;
+  }
+
+  async function writeModelCache(cacheKey, data) {
+    try {
+      const store = await chrome.storage.local.get('modelCatalogCache');
+      const cache = { ...(store?.modelCatalogCache || {}), [cacheKey]: { fetchedAt: Date.now(), data } };
+      await chrome.storage.local.set({ modelCatalogCache: cache });
+    } catch { /* ignore cache write error */ }
+  }
 
   function isLocalUrl(url) {
     try {
@@ -75,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
     select.value = selected || '';
   }
 
-  async function refreshModels(selected = selects.map((id) => byId(id).value)) {
+  async function refreshModels(selected = selects.map((id) => byId(id).value), force = false) {
     const generation = ++requestId;
     const status = byId('modelStatus');
     const name = provider.value;
@@ -90,10 +110,24 @@ document.addEventListener('DOMContentLoaded', () => {
       selects.forEach((id, index) => fillSelect(byId(id), [], selected[index]));
       return;
     }
+    const cacheKey = `${name}|${baseUrl}|${apiKey ? apiKey.slice(-4) : 'anon'}`;
+    if (!force) {
+      const cached = await readModelCache(cacheKey);
+      if (generation !== requestId) return;
+      if (cached) {
+        const unknown = cached.unknown.map((item) => ({ ...item, name: `${item.name} [unclassified]` }));
+        fillSelect(byId(selects[0]), [...cached.transcription, ...unknown], selected[0]);
+        fillSelect(byId(selects[1]), [...cached.chat, ...unknown], selected[1]);
+        fillSelect(byId(selects[2]), [...cached.chat, ...unknown], selected[2]);
+        status.textContent = `Loaded ${cached.chat.length} text and ${cached.transcription.length} transcription models (cached).`;
+        return;
+      }
+    }
     status.textContent = 'Loading models from the provider…';
     try {
       const data = await ModelCatalog.loadCatalog({ provider: name, apiKey, baseUrl });
       if (generation !== requestId) return;
+      if (data.source === 'provider') await writeModelCache(cacheKey, data);
       const unknown = data.unknown.map((item) => ({ ...item, name: `${item.name} [unclassified]` }));
       fillSelect(byId(selects[0]), [...data.transcription, ...unknown], selected[0]);
       fillSelect(byId(selects[1]), [...data.chat, ...unknown], selected[1]);
@@ -105,7 +139,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) {
       if (generation !== requestId) return;
       selects.forEach((id, index) => fillSelect(byId(id), [], selected[index]));
-      status.textContent = `${error.message} You can still enter model IDs manually.`;
+      const safeMsg = apiKey && apiKey.length >= 4 ? String(error.message).split(apiKey).join('***') : error.message;
+      status.textContent = `${safeMsg} You can still enter model IDs manually.`;
     }
   }
 
@@ -125,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
     selects.forEach((id) => fillSelect(byId(id), [], ''));
     refreshModels(['', '', '']);
   });
-  byId('refreshModelsBtn').addEventListener('click', () => refreshModels());
+  byId('refreshModelsBtn').addEventListener('click', () => refreshModels(selects.map((id) => byId(id).value), true));
   for (const id of [...keyValues, 'baseUrl']) {
     byId(id).addEventListener('change', () => {
       if (initialized) refreshModels();
@@ -195,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const all = await chrome.storage.local.get(null);
       const remove = Object.keys(all).filter((key) =>
-        ['yt_subtitles_cache_', 'yt_summary_cache_', 'yt_transcript_cache_'].some((prefix) => key.startsWith(prefix)),
+        key === 'modelCatalogCache' || ['yt_subtitles_cache_', 'yt_summary_cache_', 'yt_transcript_cache_'].some((prefix) => key.startsWith(prefix)),
       );
       await chrome.storage.local.remove(remove);
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

@@ -1026,7 +1026,8 @@ async function sendVideoChat(panel) {
         else resolve(message.data);
       });
       port.onDisconnect.addListener(() => { clearInterval(keepAlive); reject(new Error('Connection lost. Try again.')); });
-      port.postMessage({ action: 'chat', data: { provider, api_key: apiKey, base_url: settings.baseUrl || '', model: settings.summarizationModel || (provider === 'groq' ? 'openai/gpt-oss-20b' : 'gpt-4o-mini'), segments, messages: [...chatHistory, { role: 'user', content: question }] } });
+      if (!settings.summarizationModel) throw new Error('Choose a summary & chat model in the extension settings.');
+      port.postMessage({ action: 'chat', data: { provider, api_key: apiKey, base_url: settings.baseUrl || '', model: settings.summarizationModel, segments, messages: [...chatHistory, { role: 'user', content: question }] } });
     });
     if (getVideoId(location.href) !== videoId || !panel.isConnected) return;
     chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: response.answer });
