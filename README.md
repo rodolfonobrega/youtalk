@@ -17,7 +17,7 @@ YouTalk pulls the video's transcript when available (and falls back to recording
 - **Subtitles translated by a real LLM — not YouTube auto-translate.** Context-aware translations in your language using Claude, GPT, Gemini, Groq, DeepSeek, OpenRouter, or a local model, instead of robotic word-by-word captions.
 - **Ask the video instead of rewinding.** Open the chat panel beside the player to ask questions, check details, and follow up using the transcript as context.
 - **Skip the fluff with clickable summaries.** Turn a long talk or tutorial into a concise Markdown summary and jump straight to the timestamps that matter.
-- **Works even when YouTube has no transcript.** No captions? YouTalk captures the player audio in short chunks and transcribes it with your chosen speech-to-text model (Whisper, GPT-4o Transcribe, and more).
+- **Generate cleaner transcripts than YouTube's auto-captions.** No captions — or tired of YouTube mangling technical terms? Turn on **Always transcribe with my STT model** and YouTalk captures the player audio in short chunks for Whisper, GPT-4o Transcribe, or your chosen speech-to-text model (runs in real time).
 - **Your models, your key, zero lock-in.** Browse live model lists from 7 providers — Groq, OpenAI, Google Gemini, Anthropic, DeepSeek, OpenRouter, or any OpenAI-compatible local/custom server — with no hardcoded lists and no middleman server.
 - **Built to get out of the way.** 100% browser extension with Light, Dark, and Auto themes, adjustable subtitle size/position, and local caching so you never pay twice for the same video.
 
@@ -51,7 +51,7 @@ OpenAI and Groq model lists are associated with the configured API key. OpenRout
 
 Open a YouTube video and use the YouTalk subtitle or summary button in the player controls. The first request retrieves the transcript, then translates or summarizes it with your selected model. Click the subtitle button again to hide or show the subtitles. Use the chat button to ask questions and follow up; the conversation is kept for the current video while the page is open. Chat uses your summary model. For very long transcripts, YouTalk selects excerpts and marks the answer as based on partial context.
 
-If YouTube does not expose a transcript, YouTalk records the video's audio from the player. **Recording happens in real time**: keep the tab open and the video playing while it runs. YouTalk returns the player to its previous position afterward. Long videos therefore take at least as long as their playback duration, plus the time needed by the provider. Live streams and videos whose audio cannot be captured by the browser are not supported by this fallback.
+If YouTube does not expose a transcript — or if you enable **Always transcribe with my STT model** in settings — YouTalk records the video's audio from the player. **Recording happens in real time**: keep the tab open and the video playing while it runs. YouTalk returns the player to its previous position afterward. Long videos therefore take at least as long as their playback duration, plus the time needed by the provider. Live streams and videos whose audio cannot be captured by the browser are not supported by this fallback.
 
 Open settings and choose **Clear Cache** to discard saved transcripts, subtitles, and summaries.
 

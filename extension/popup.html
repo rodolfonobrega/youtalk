@@ -248,6 +248,26 @@
       .error:empty {
         display: none;
       }
+      .check-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 10px;
+        cursor: pointer;
+      }
+      .check-row input[type="checkbox"] {
+        width: 14px;
+        height: 14px;
+        margin: 2px 0 0;
+        accent-color: var(--accent);
+        flex-shrink: 0;
+      }
+      .check-row span {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--fg-body);
+        line-height: 1.35;
+      }
 
       button {
         font: inherit;
@@ -421,6 +441,11 @@
               <option value="">Loading...</option>
             </select>
             <input type="text" id="customTranscriptionModel" placeholder="Or enter a model ID" aria-label="Custom transcription model ID" />
+            <label class="check-row" for="forceAudioTranscription">
+              <input type="checkbox" id="forceAudioTranscription" />
+              <span>Always transcribe with my STT model (ignore YouTube captions)</span>
+            </label>
+            <div class="note">Replaces YouTube auto-captions with higher-accuracy transcription. Audio records in real time.</div>
           </div>
 
           <div class="form-group">

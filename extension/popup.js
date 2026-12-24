@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   chrome.storage.local.get(
-    ['provider', 'theme', ...keyValues, 'baseUrl', 'targetLanguage', 'summaryLanguage', ...selects, 'subtitlePosition', 'subtitleSize'],
+    ['provider', 'theme', ...keyValues, 'baseUrl', 'targetLanguage', 'summaryLanguage', ...selects, 'subtitlePosition', 'subtitleSize', 'forceAudioTranscription'],
     (saved) => {
       applyTheme(saved.theme || 'system');
       provider.value = saved.provider && keys[saved.provider] ? saved.provider : 'groq';
@@ -184,6 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const id of ['baseUrl', 'targetLanguage', 'summaryLanguage', 'subtitlePosition', 'subtitleSize']) {
         if (saved[id] !== undefined) byId(id).value = saved[id];
       }
+      byId('forceAudioTranscription').checked = !!saved.forceAudioTranscription;
       byId('positionValue').textContent = `${byId('subtitlePosition').value}%`;
       byId('sizeValue').textContent = `${byId('subtitleSize').value}px`;
       updateProviderUI();
@@ -207,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
       byId(`${keys[name]}Error`).textContent = 'Enter your API key.';
       return;
     }
-    const values = { provider: name, baseUrl };
+    const values = { provider: name, baseUrl, forceAudioTranscription: byId('forceAudioTranscription').checked };
     for (const id of keyValues) values[id] = byId(id).value.trim();
     for (const id of ['targetLanguage', 'summaryLanguage', 'subtitlePosition', 'subtitleSize']) {
       values[id] = byId(id).value;

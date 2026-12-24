@@ -192,15 +192,20 @@ async function transcribePlayerAudio() {
 
 async function getTranscript() {
   const videoId = getVideoId(location.href);
-  const cacheKey = `yt_transcript_cache_${videoId}`;
+  const { forceAudioTranscription = false } = await chrome.storage.local.get('forceAudioTranscription');
+  const cacheKey = `yt_transcript_cache_${videoId}${forceAudioTranscription ? '_stt' : ''}`;
   const cached = (await chrome.storage.local.get(cacheKey))[cacheKey];
   if (cached && Date.now() - cached.cachedAt < 7 * 86400000 && cached.segments?.length) return cached.segments;
   let segments;
-  try {
-    segments = await readYouTubeTranscript();
-  } catch (error) {
-    console.warn('YouTube transcript unavailable; recording audio:', error.message);
+  if (forceAudioTranscription) {
     segments = await transcribePlayerAudio();
+  } else {
+    try {
+      segments = await readYouTubeTranscript();
+    } catch (error) {
+      console.warn('YouTube transcript unavailable; recording audio:', error.message);
+      segments = await transcribePlayerAudio();
+    }
   }
   if (videoId && getVideoId(location.href) === videoId) await chrome.storage.local.set({ [cacheKey]: { segments, cachedAt: Date.now() } });
   return segments;
