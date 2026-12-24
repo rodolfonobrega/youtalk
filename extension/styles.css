@@ -176,17 +176,16 @@
 /* New YouTube-style Summary Panel */
 #ai-summary-panel {
   display: none;
-  /* Try JS-applied YouTube variables first, then CSS variables, then fallback */
-  background: var(--panel-bg, var(--yt-spec-general-background-a, #212121));
-  border: 1px solid var(--panel-border, var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.1)));
-  border-left: 4px solid #3ea6ff;
+  background: var(--panel-bg, var(--yt-spec-general-background-a, #111113));
+  border: 1px solid var(--panel-border, var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.09)));
+  border-left: 3px solid #2563eb;
   border-radius: 12px;
   margin: 20px 0;
-  font-family: var(--yt-font-family, Roboto, Arial, sans-serif);
-  color: var(--panel-text-primary, var(--yt-spec-text-primary, #ffffff));
+  font-family: "Inter Variable", "Inter", var(--yt-font-family, Roboto, Arial, sans-serif);
+  color: var(--panel-text-primary, var(--yt-spec-text-primary, #f4f4f5));
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  transition: all 0.3s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #ai-summary-panel.visible {
@@ -411,27 +410,30 @@
 
 #fala-chat-panel {
   margin: 0 0 16px;
-  border: 1px solid #393b58;
-  border-radius: 14px;
-  background: #13162c;
-  color: #f6f4ff;
-  font: 14px/1.45 Roboto, Arial, sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  background: #111113;
+  color: #f4f4f5;
+  font: 13.5px/1.45 "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
 }
 #fala-chat-panel[hidden] { display: none; }
-#fala-chat-panel header { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: #1c203a; }
-#fala-chat-panel header strong { display: block; font-size: 16px; }
-#fala-chat-panel header span { display: block; margin-top: 3px; color: #b9bbd5; font-size: 12px; }
-#fala-chat-panel .fala-chat-close { background: none; border: 0; color: #e4e1fa; font-size: 25px; cursor: pointer; }
-#fala-chat-panel .fala-chat-messages { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; padding: 15px; }
+#fala-chat-panel header { display: flex; justify-content: space-between; align-items: center; padding: 13px 15px; background: #141416; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+#fala-chat-panel header strong { display: block; font-size: 13.5px; font-weight: 600; color: #f4f4f5; }
+#fala-chat-panel header span { display: block; margin-top: 2px; color: #a1a1aa; font-size: 12px; }
+#fala-chat-panel .fala-chat-close { background: none; border: 0; color: #a1a1aa; font-size: 20px; line-height: 1; padding: 4px; border-radius: 6px; cursor: pointer; }
+#fala-chat-panel .fala-chat-close:hover { background: rgba(255, 255, 255, 0.06); color: #f4f4f5; }
+#fala-chat-panel .fala-chat-messages { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; padding: 14px 15px; }
 #fala-chat-panel .fala-chat-messages p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-#fala-chat-panel .fala-chat-hint { color: #b9bbd5; }
-#fala-chat-panel .fala-chat-user, #fala-chat-panel .fala-chat-answer { padding: 10px 12px; border-radius: 10px; }
-#fala-chat-panel .fala-chat-user { align-self: flex-end; background: #423151; }
-#fala-chat-panel .fala-chat-answer { align-self: flex-start; background: #252a43; }
-#fala-chat-panel .fala-chat-status { min-height: 18px; padding: 0 15px; color: #e6b6a9; font-size: 12px; }
-#fala-chat-panel .fala-chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 12px 15px 15px; }
+#fala-chat-panel .fala-chat-hint { color: #71717a; font-size: 12.5px; }
+#fala-chat-panel .fala-chat-user, #fala-chat-panel .fala-chat-answer { padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+#fala-chat-panel .fala-chat-user { align-self: flex-end; background: #1f2937; color: #f4f4f5; border: 1px solid rgba(59, 130, 246, 0.28); }
+#fala-chat-panel .fala-chat-answer { align-self: flex-start; background: #18181b; color: #d4d4d8; border: 1px solid rgba(255, 255, 255, 0.07); }
+#fala-chat-panel .fala-chat-status { min-height: 18px; padding: 0 15px; color: #a1a1aa; font-size: 12px; }
+#fala-chat-panel .fala-chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 15px 14px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
 #fala-chat-panel .fala-chat-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#fala-chat-panel textarea { flex: 1; min-width: 0; resize: vertical; padding: 9px; background: #242840; border: 1px solid #4a4d6a; border-radius: 8px; color: white; font: inherit; }
-#fala-chat-panel .fala-chat-form button { padding: 10px 16px; border: 0; border-radius: 8px; background: #ff756d; color: #211626; font-weight: 700; cursor: pointer; }
+#fala-chat-panel textarea { flex: 1; min-width: 0; resize: vertical; padding: 8px 10px; background: #0c0c0e; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px; color: #f4f4f5; font: inherit; outline: none; }
+#fala-chat-panel textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14); }
+#fala-chat-panel .fala-chat-form button { padding: 8px 14px; border: 0; border-radius: 8px; background: #f4f4f5; color: #0c0c0e; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+#fala-chat-panel .fala-chat-form button:hover { background: #ffffff; }
 #fala-chat-panel .fala-chat-form button:disabled { opacity: .55; cursor: wait; }

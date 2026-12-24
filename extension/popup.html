@@ -1,179 +1,518 @@
 <!doctype html>
-<html>
+<html lang="en" data-theme="system">
   <head>
     <meta charset="UTF-8" />
     <title>YouTalk Settings</title>
     <style>
+      :root {
+        --bg-canvas: #ffffff;
+        --bg-sidebar: #f6f6f7;
+        --bg-surface: #f7f7f8;
+        --bg-surface-hover: #efefef;
+        --bg-input: #f4f4f5;
+        --bg-primary: #18181b;
+        --bg-primary-hover: #27272a;
+        --fg-primary-btn: #ffffff;
+        --fg-primary: #18181b;
+        --fg-body: #27272a;
+        --fg-secondary: #52525b;
+        --fg-muted: #71717a;
+        --border-subtle: rgba(0, 0, 0, 0.07);
+        --border-default: rgba(0, 0, 0, 0.11);
+        --border-strong: rgba(0, 0, 0, 0.17);
+        --accent: #2563eb;
+        --accent-soft: rgba(37, 99, 235, 0.09);
+        --accent-ring: rgba(37, 99, 235, 0.45);
+        --danger: #dc2626;
+        --success: #059669;
+        --scrollbar: rgba(0, 0, 0, 0.14);
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html[data-theme="system"] {
+          --bg-canvas: #0c0c0e;
+          --bg-sidebar: #111113;
+          --bg-surface: #141416;
+          --bg-surface-hover: #18181b;
+          --bg-input: #151518;
+          --bg-primary: #f4f4f5;
+          --bg-primary-hover: #ffffff;
+          --fg-primary-btn: #0c0c0e;
+          --fg-primary: #f4f4f5;
+          --fg-body: #d4d4d8;
+          --fg-secondary: #a1a1aa;
+          --fg-muted: #71717a;
+          --border-subtle: rgba(255, 255, 255, 0.06);
+          --border-default: rgba(255, 255, 255, 0.09);
+          --border-strong: rgba(255, 255, 255, 0.14);
+          --accent: #3b82f6;
+          --accent-soft: rgba(59, 130, 246, 0.14);
+          --accent-ring: rgba(59, 130, 246, 0.5);
+          --danger: #f87171;
+          --success: #34d399;
+          --scrollbar: rgba(255, 255, 255, 0.12);
+        }
+      }
+
+      html[data-theme="dark"] {
+        --bg-canvas: #0c0c0e;
+        --bg-sidebar: #111113;
+        --bg-surface: #141416;
+        --bg-surface-hover: #18181b;
+        --bg-input: #151518;
+        --bg-primary: #f4f4f5;
+        --bg-primary-hover: #ffffff;
+        --fg-primary-btn: #0c0c0e;
+        --fg-primary: #f4f4f5;
+        --fg-body: #d4d4d8;
+        --fg-secondary: #a1a1aa;
+        --fg-muted: #71717a;
+        --border-subtle: rgba(255, 255, 255, 0.06);
+        --border-default: rgba(255, 255, 255, 0.09);
+        --border-strong: rgba(255, 255, 255, 0.14);
+        --accent: #3b82f6;
+        --accent-soft: rgba(59, 130, 246, 0.14);
+        --accent-ring: rgba(59, 130, 246, 0.5);
+        --danger: #f87171;
+        --success: #34d399;
+        --scrollbar: rgba(255, 255, 255, 0.12);
+      }
+
       * { box-sizing: border-box; }
-      html { width: 390px; overflow-x: hidden; scrollbar-color: #514e70 #101226; }
-      body { margin: 0; width: 100%; max-height: 600px; overflow-y: auto; background: #101226; color: #f7f5ff; font: 14px/1.45 system-ui, sans-serif; }
-      header { padding: 25px 24px 22px; background: radial-gradient(ellipse at top right, #39325f, transparent 65%), #171a34; border-bottom: 1px solid #343655; }
-      .brand { display: flex; align-items: center; gap: 10px; font: 700 23px Georgia, serif; letter-spacing: -.04em; }
-      .brand-mark { color: #ff756d; font: 700 24px system-ui; letter-spacing: -5px; margin-right: 6px; }
-      .eyebrow { margin-left: auto; font: 600 10px system-ui; text-transform: uppercase; letter-spacing: .13em; color: #beb6ef; }
-      .tagline { margin: 6px 0 0; color: #bcbfdb; font-size: 13px; }
-      main { padding: 4px 24px 24px; }
-      h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; color: #ada1ec; margin: 24px 0 11px; }
-      .section { border: 1px solid #30334f; border-radius: 13px; background: #191c34; padding: 16px; }
-      .form-group + .form-group { margin-top: 17px; }
-      .form-group[hidden] { display: none; }
-      label { display: block; font-weight: 650; font-size: 12px; margin-bottom: 7px; color: #ececfa; }
-      select, input[type=text], input[type=password] { width: 100%; border: 1px solid #444967; border-radius: 8px; background: #242840; padding: 10px 11px; color: #f8f7ff; font: inherit; outline: none; }
-      select:focus, input:focus-visible { border-color: #aa9cf6; box-shadow: 0 0 0 3px #aa9cf62e; }
-      select + input { margin-top: 8px; }
-      input[type=range] { width: 100%; accent-color: #ff756d; }
-      .note, .range-labels { color: #aeb1ca; font-size: 11px; margin-top: 6px; }
-      .range-labels { display: flex; justify-content: space-between; }
-      .range-value { color: #f1eaff; }
-      .error { color: #ff8a83; font-size: 11px; }
-      button { cursor: pointer; font: inherit; font-weight: 700; border: 0; border-radius: 9px; }
-      #saveBtn { width: 100%; background: #ff756d; color: #20162a; margin-top: 24px; padding: 13px; }
-      #saveBtn:hover { background: #ff918a; }
-      .btn-danger { display: block; background: transparent; color: #bcbad0; margin: 9px auto; padding: 8px; font-size: 12px; }
-      .btn-danger:hover { color: white; }
-      .status { text-align: center; font-size: 12px; min-height: 18px; }
-      button:disabled { opacity: .6; cursor: wait; }
+      html {
+        width: 396px;
+        overflow-x: hidden;
+        scrollbar-color: var(--scrollbar) var(--bg-canvas);
+      }
+      body {
+        margin: 0;
+        width: 100%;
+        max-height: 600px;
+        overflow-y: auto;
+        background: var(--bg-canvas);
+        color: var(--fg-body);
+        font: 13px/1.45 var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        background: var(--bg-sidebar);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .brand-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: var(--radius-sm);
+        display: block;
+      }
+      .brand {
+        font-size: 14.5px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--fg-primary);
+      }
+      .tagline {
+        margin: 1px 0 0;
+        color: var(--fg-muted);
+        font-size: 11.5px;
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-default);
+        background: var(--bg-canvas);
+      }
+      .theme-toggle button {
+        border: 0;
+        background: transparent;
+        color: var(--fg-muted);
+        font: 500 11px var(--font-sans);
+        padding: 4px 8px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .theme-toggle button[aria-pressed="true"] {
+        background: var(--bg-surface-hover);
+        color: var(--fg-primary);
+      }
+
+      main {
+        padding: 14px 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      h3 {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--fg-primary);
+      }
+      .section {
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-lg);
+        background: var(--bg-surface);
+        padding: 12px 13px;
+      }
+
+      .form-group + .form-group {
+        margin-top: 12px;
+      }
+      .form-group[hidden] {
+        display: none;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--fg-secondary);
+        margin-bottom: 5px;
+      }
+
+      select,
+      input[type="text"],
+      input[type="password"] {
+        width: 100%;
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-md);
+        background: var(--bg-canvas);
+        padding: 8px 10px;
+        color: var(--fg-primary);
+        font: 12.5px var(--font-sans);
+        outline: none;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+      select:focus,
+      input[type="text"]:focus,
+      input[type="password"]:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      select + input {
+        margin-top: 6px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        margin: 2px 0;
+      }
+      .note,
+      .range-labels {
+        color: var(--fg-muted);
+        font-size: 11.5px;
+        margin-top: 4px;
+        line-height: 1.4;
+      }
+      .range-labels {
+        display: flex;
+        justify-content: space-between;
+        font-variant-numeric: tabular-nums;
+      }
+      .range-value {
+        color: var(--fg-primary);
+        font-weight: 500;
+      }
+      .error {
+        color: var(--danger);
+        font-size: 11.5px;
+        margin-top: 4px;
+      }
+      .error:empty {
+        display: none;
+      }
+
+      button {
+        font: inherit;
+        cursor: pointer;
+        transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      .btn-secondary {
+        border: 1px solid var(--border-default);
+        background: var(--bg-canvas);
+        color: var(--fg-primary);
+        border-radius: var(--radius-sm);
+        padding: 4px 9px;
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+      .btn-secondary:hover {
+        background: var(--bg-surface-hover);
+        border-color: var(--border-strong);
+      }
+      #saveBtn {
+        width: 100%;
+        border: 0;
+        border-radius: var(--radius-md);
+        background: var(--bg-primary);
+        color: var(--fg-primary-btn);
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      #saveBtn:hover {
+        background: var(--bg-primary-hover);
+      }
+      .btn-ghost {
+        display: block;
+        width: 100%;
+        border: 1px solid transparent;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--fg-muted);
+        padding: 7px 10px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .btn-ghost:hover {
+        color: var(--fg-primary);
+        background: var(--bg-surface);
+        border-color: var(--border-subtle);
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .status {
+        text-align: center;
+        font-size: 12px;
+        color: var(--fg-secondary);
+        min-height: 16px;
+      }
+      .status.ok {
+        color: var(--success);
+      }
+      .status.err {
+        color: var(--danger);
+      }
     </style>
   </head>
 
   <body>
-    <header><div class="brand"><span class="brand-mark" aria-hidden="true">▏▍▎▏</span>YouTalk<span class="eyebrow">Settings</span></div><p class="tagline">Make every video easier to understand.</p></header><main>
-
-
-    <h3>Provider</h3>
-    <div class="section">
-      <div class="form-group">
-        <label for="provider">AI Provider</label>
-        <select id="provider">
-          <option value="groq" selected>Groq (Ultra-fast)</option>
-          <option value="openai">OpenAI</option>
-          <option value="openrouter">OpenRouter</option>
-        </select>
-        <div class="note">Uses YouTube transcripts when available, or records video audio in real time.</div>
-      </div>
-
-      <div class="form-group" id="openaiApiKeyGroup" style="display: none">
-        <label for="openaiApiKey">OpenAI API Key</label>
-        <input type="password" id="openaiApiKey" placeholder="sk-..." style="width: 100%" />
-        <div class="note">Stored in this browser. Sent to your selected provider.</div>
-        <div id="openaiApiKeyError" class="error"></div>
-      </div>
-
-      <div class="form-group" id="groqApiKeyGroup">
-        <label for="groqApiKey">Groq API Key</label>
-        <input type="password" id="groqApiKey" placeholder="gsk_..." style="width: 100%" />
-        <div class="note">Stored in this browser and sent to your selected provider.</div>
-        <div id="groqApiKeyError" class="error"></div>
-      </div>
-
-      <div class="form-group" id="openrouterApiKeyGroup" style="display: none">
-        <label for="openrouterApiKey">OpenRouter API Key</label>
-        <input type="password" id="openrouterApiKey" placeholder="sk-or-..." />
-        <div class="note">Stored in this browser and sent to OpenRouter.</div>
-        <div id="openrouterApiKeyError" class="error"></div>
-      </div>
-
-      <div class="form-group">
-        <label for="baseUrl">Base URL (optional)</label>
-        <input type="text" id="baseUrl" placeholder="Auto-detected" />
-        <div class="note">Leave empty to use provider default</div>
-      </div>
-    </div>
-
-    <h3>Models</h3>
-    <div class="section">
-      <button type="button" id="refreshModelsBtn" class="btn-danger">Refresh model lists</button>
-      <div id="modelStatus" class="note" role="status"></div>
-      <div class="form-group">
-        <label for="transcriptionModel">Transcription Model</label>
-        <select id="transcriptionModel">
-          <option value="">Loading...</option>
-        </select>
-        <input type="text" id="customTranscriptionModel" placeholder="Or enter a model ID" aria-label="Custom transcription model ID" />
-        <div class="note" id="transcriptionModelNote"></div>
-      </div>
-
-      <div class="form-group">
-        <label for="translationModel">Translation Model</label>
-        <select id="translationModel">
-          <option value="">Loading...</option>
-        </select>
-        <input type="text" id="customTranslationModel" placeholder="Or enter a model ID" aria-label="Custom translation model ID" />
-        <div class="note" id="translationModelNote"></div>
-      </div>
-
-      <div class="form-group">
-        <label for="targetLanguage">Translation Language</label>
-        <select id="targetLanguage">
-          <option value="original">Original (no translation)</option>
-          <option value="en">English</option>
-          <option value="pt">Portuguese</option>
-          <option value="es">Spanish</option>
-          <option value="fr">French</option>
-          <option value="de">German</option>
-          <option value="it">Italian</option>
-          <option value="ja">Japanese</option>
-          <option value="ko">Korean</option>
-          <option value="zh">Chinese</option>
-        </select>
-      </div>
-    </div>
-
-    <h3>Summary</h3>
-    <div class="section">
-      <div class="form-group">
-        <label for="summaryLanguage">Summary Language</label>
-        <select id="summaryLanguage">
-          <option value="original">Original (auto-detect)</option>
-          <option value="en">English</option>
-          <option value="pt">Portuguese</option>
-          <option value="es">Spanish</option>
-          <option value="fr">French</option>
-          <option value="de">German</option>
-          <option value="it">Italian</option>
-          <option value="ja">Japanese</option>
-          <option value="ko">Korean</option>
-          <option value="zh">Chinese</option>
-        </select>
-        <div class="note">Independent of translation language</div>
-      </div>
-
-      <div class="form-group">
-        <label for="summarizationModel">Summary &amp; Chat Model</label>
-        <select id="summarizationModel">
-          <option value="">Loading...</option>
-        </select>
-        <input type="text" id="customSummarizationModel" placeholder="Or enter a model ID" aria-label="Custom summary model ID" />
-      </div>
-    </div>
-
-    <h3>Display</h3>
-    <div class="section">
-      <div class="form-group">
-        <label for="subtitlePosition">Position</label>
-        <input type="range" id="subtitlePosition" min="5" max="50" value="10" />
-        <div class="range-labels">
-          <span>5%</span>
-          <span class="range-value" id="positionValue">10%</span>
-          <span>50%</span>
+    <header>
+      <div class="brand-wrap">
+        <img class="brand-icon" src="images/icon48.png" alt="" />
+        <div>
+          <div class="brand">YouTalk</div>
+          <p class="tagline">Subtitles, summaries &amp; chat</p>
         </div>
       </div>
-
-      <div class="form-group">
-        <label for="subtitleSize">Size</label>
-        <input type="range" id="subtitleSize" min="12" max="48" value="24" />
-        <div class="range-labels">
-          <span>12px</span>
-          <span class="range-value" id="sizeValue">24px</span>
-          <span>48px</span>
-        </div>
+      <div class="theme-toggle" role="group" aria-label="Theme">
+        <button type="button" data-theme-value="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-value="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-theme-value="system" aria-pressed="true">Auto</button>
       </div>
-    </div>
+    </header>
 
-    <button id="saveBtn">Save Settings</button>
-    <button id="clearCacheBtn" class="btn-danger">Clear Cache</button>
-    <div id="status" class="status"></div>
+    <main>
+      <section>
+        <div class="section-head">
+          <h3>Provider</h3>
+        </div>
+        <div class="section">
+          <div class="form-group">
+            <label for="provider">AI Provider</label>
+            <select id="provider">
+              <option value="groq" selected>Groq</option>
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="custom">Custom / Local (OpenAI-compatible)</option>
+            </select>
+            <div class="note">Uses YouTube transcripts when available, or records player audio in real time.</div>
+          </div>
 
+          <div class="form-group" id="groqApiKeyGroup">
+            <label for="groqApiKey">Groq API Key</label>
+            <input type="password" id="groqApiKey" placeholder="gsk_..." />
+            <div id="groqApiKeyError" class="error"></div>
+          </div>
+
+          <div class="form-group" id="openaiApiKeyGroup" style="display: none">
+            <label for="openaiApiKey">OpenAI API Key</label>
+            <input type="password" id="openaiApiKey" placeholder="sk-..." />
+            <div id="openaiApiKeyError" class="error"></div>
+          </div>
+
+          <div class="form-group" id="geminiApiKeyGroup" style="display: none">
+            <label for="geminiApiKey">Gemini API Key</label>
+            <input type="password" id="geminiApiKey" placeholder="AIza..." />
+            <div id="geminiApiKeyError" class="error"></div>
+          </div>
+
+          <div class="form-group" id="anthropicApiKeyGroup" style="display: none">
+            <label for="anthropicApiKey">Anthropic API Key</label>
+            <input type="password" id="anthropicApiKey" placeholder="sk-ant-..." />
+            <div id="anthropicApiKeyError" class="error"></div>
+          </div>
+
+          <div class="form-group" id="deepseekApiKeyGroup" style="display: none">
+            <label for="deepseekApiKey">DeepSeek API Key</label>
+            <input type="password" id="deepseekApiKey" placeholder="sk-..." />
+            <div id="deepseekApiKeyError" class="error"></div>
+          </div>
+
+          <div class="form-group" id="openrouterApiKeyGroup" style="display: none">
+            <label for="openrouterApiKey">OpenRouter API Key</label>
+            <input type="password" id="openrouterApiKey" placeholder="sk-or-..." />
+            <div id="openrouterApiKeyError" class="error"></div>
+          </div>
+
+          <div class="form-group" id="customApiKeyGroup" style="display: none">
+            <label for="customApiKey">API Key (optional for localhost)</label>
+            <input type="password" id="customApiKey" placeholder="Optional for local servers" />
+            <div id="customApiKeyError" class="error"></div>
+          </div>
+
+          <div class="form-group" id="baseUrlGroup" style="display: none">
+            <label for="baseUrl">Base URL</label>
+            <input type="text" id="baseUrl" placeholder="http://localhost:11434/v1" />
+            <div class="note">HTTPS endpoint, or HTTP for localhost / 127.0.0.1.</div>
+          </div>
+          <div class="note" id="apiKeyPrivacyNote">Stored locally in this browser and sent only to the selected provider.</div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h3>Models</h3>
+          <button type="button" id="refreshModelsBtn" class="btn-secondary">Refresh</button>
+        </div>
+        <div class="section">
+          <div id="modelStatus" class="note" role="status" style="margin-top: 0; margin-bottom: 10px"></div>
+
+          <div class="form-group">
+            <label for="transcriptionModel">Transcription Model</label>
+            <select id="transcriptionModel">
+              <option value="">Loading...</option>
+            </select>
+            <input type="text" id="customTranscriptionModel" placeholder="Or enter a model ID" aria-label="Custom transcription model ID" />
+          </div>
+
+          <div class="form-group">
+            <label for="translationModel">Translation Model</label>
+            <select id="translationModel">
+              <option value="">Loading...</option>
+            </select>
+            <input type="text" id="customTranslationModel" placeholder="Or enter a model ID" aria-label="Custom translation model ID" />
+          </div>
+
+          <div class="form-group">
+            <label for="targetLanguage">Translation Language</label>
+            <select id="targetLanguage">
+              <option value="original">Original (no translation)</option>
+              <option value="en">English</option>
+              <option value="pt">Portuguese</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="it">Italian</option>
+              <option value="ja">Japanese</option>
+              <option value="ko">Korean</option>
+              <option value="zh">Chinese</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h3>Summary &amp; Chat</h3>
+        </div>
+        <div class="section">
+          <div class="form-group">
+            <label for="summaryLanguage">Summary Language</label>
+            <select id="summaryLanguage">
+              <option value="original">Original (auto-detect)</option>
+              <option value="en">English</option>
+              <option value="pt">Portuguese</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="it">Italian</option>
+              <option value="ja">Japanese</option>
+              <option value="ko">Korean</option>
+              <option value="zh">Chinese</option>
+            </select>
+            <div class="note">Independent of translation language.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="summarizationModel">Summary &amp; Chat Model</label>
+            <select id="summarizationModel">
+              <option value="">Loading...</option>
+            </select>
+            <input type="text" id="customSummarizationModel" placeholder="Or enter a model ID" aria-label="Custom summary model ID" />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h3>Display</h3>
+        </div>
+        <div class="section">
+          <div class="form-group">
+            <label for="subtitlePosition">Subtitle Position</label>
+            <input type="range" id="subtitlePosition" min="5" max="50" value="10" />
+            <div class="range-labels">
+              <span>5%</span>
+              <span class="range-value" id="positionValue">10%</span>
+              <span>50%</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="subtitleSize">Subtitle Size</label>
+            <input type="range" id="subtitleSize" min="12" max="48" value="24" />
+            <div class="range-labels">
+              <span>12px</span>
+              <span class="range-value" id="sizeValue">24px</span>
+              <span>48px</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button id="saveBtn">Save Settings</button>
+        <button id="clearCacheBtn" class="btn-ghost">Clear Cache</button>
+        <div id="status" class="status" role="status"></div>
+      </div>
     </main>
     <script src="model-catalog.js"></script>
     <script src="popup.js"></script>

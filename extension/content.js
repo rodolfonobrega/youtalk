@@ -986,10 +986,30 @@ async function sendVideoChat(panel) {
   input.value = '';
   let activePort = null;
   try {
-    const settings = await chrome.storage.local.get(['provider', 'openaiApiKey', 'groqApiKey', 'openrouterApiKey', 'baseUrl', 'summarizationModel']);
+    const settings = await chrome.storage.local.get([
+      'provider',
+      'openaiApiKey',
+      'geminiApiKey',
+      'anthropicApiKey',
+      'groqApiKey',
+      'deepseekApiKey',
+      'openrouterApiKey',
+      'customApiKey',
+      'baseUrl',
+      'summarizationModel',
+    ]);
     const provider = settings.provider || 'groq';
-    const apiKey = provider === 'groq' ? settings.groqApiKey : provider === 'openrouter' ? settings.openrouterApiKey : settings.openaiApiKey;
-    if (!apiKey) throw new Error('Add your API key in the extension settings.');
+    const keyMap = {
+      openai: settings.openaiApiKey,
+      gemini: settings.geminiApiKey,
+      anthropic: settings.anthropicApiKey,
+      groq: settings.groqApiKey,
+      deepseek: settings.deepseekApiKey,
+      openrouter: settings.openrouterApiKey,
+      custom: settings.customApiKey,
+    };
+    const apiKey = keyMap[provider] || '';
+    if (!apiKey && provider !== 'custom') throw new Error('Add your API key in the extension settings.');
     const segments = await getTranscript();
     hideProgress();
     if (getVideoId(location.href) !== videoId || !panel.isConnected) return;
@@ -1053,16 +1073,31 @@ async function generateSummary() {
   }
 
   try {
-    const { provider, openaiApiKey, groqApiKey, openrouterApiKey, baseUrl, summaryLanguage, summarizationModel } =
-      await chrome.storage.local.get([
-        'provider',
-        'openaiApiKey',
-        'groqApiKey',
-        'openrouterApiKey',
-        'baseUrl',
-        'summaryLanguage',
-        'summarizationModel',
-      ]);
+    const {
+      provider,
+      openaiApiKey,
+      geminiApiKey,
+      anthropicApiKey,
+      groqApiKey,
+      deepseekApiKey,
+      openrouterApiKey,
+      customApiKey,
+      baseUrl,
+      summaryLanguage,
+      summarizationModel,
+    } = await chrome.storage.local.get([
+      'provider',
+      'openaiApiKey',
+      'geminiApiKey',
+      'anthropicApiKey',
+      'groqApiKey',
+      'deepseekApiKey',
+      'openrouterApiKey',
+      'customApiKey',
+      'baseUrl',
+      'summaryLanguage',
+      'summarizationModel',
+    ]);
 
     console.log('AI Summary: Settings loaded:', {
       provider,
@@ -1070,9 +1105,18 @@ async function generateSummary() {
       summarizationModel,
     });
 
-    const apiKey = provider === 'groq' ? groqApiKey : provider === 'openrouter' ? openrouterApiKey : openaiApiKey;
+    const summaryKeyMap = {
+      openai: openaiApiKey,
+      gemini: geminiApiKey,
+      anthropic: anthropicApiKey,
+      groq: groqApiKey,
+      deepseek: deepseekApiKey,
+      openrouter: openrouterApiKey,
+      custom: customApiKey,
+    };
+    const apiKey = summaryKeyMap[provider || 'groq'] || '';
 
-    if (!apiKey) {
+    if (!apiKey && provider !== 'custom') {
       hideProgress();
       showOverlay('Please set your API Key in the extension settings.', 5000);
       if (btn) {
@@ -1294,8 +1338,12 @@ async function generateSubtitles() {
     const {
       provider,
       openaiApiKey,
+      geminiApiKey,
+      anthropicApiKey,
       groqApiKey,
+      deepseekApiKey,
       openrouterApiKey,
+      customApiKey,
       baseUrl,
       targetLanguage,
       transcriptionModel,
@@ -1303,15 +1351,28 @@ async function generateSubtitles() {
     } = await chrome.storage.local.get([
       'provider',
       'openaiApiKey',
+      'geminiApiKey',
+      'anthropicApiKey',
       'groqApiKey',
+      'deepseekApiKey',
       'openrouterApiKey',
+      'customApiKey',
       'baseUrl',
       'targetLanguage',
       'transcriptionModel',
       'translationModel',
     ]);
 
-    const apiKey = provider === 'groq' ? groqApiKey : provider === 'openrouter' ? openrouterApiKey : openaiApiKey;
+    const subKeyMap = {
+      openai: openaiApiKey,
+      gemini: geminiApiKey,
+      anthropic: anthropicApiKey,
+      groq: groqApiKey,
+      deepseek: deepseekApiKey,
+      openrouter: openrouterApiKey,
+      custom: customApiKey,
+    };
+    const apiKey = subKeyMap[provider || 'groq'] || '';
 
     console.log('AI Subtitles: Settings loaded:', {
       provider,
@@ -1322,7 +1383,7 @@ async function generateSubtitles() {
       translationModel,
     });
 
-    if (!apiKey) {
+    if (!apiKey && provider !== 'custom') {
       hideProgress();
       showOverlay('Please set your API Key in the extension settings.', 5000);
       if (btn) {

@@ -17,13 +17,13 @@ Use the YouTube transcript when one is available. When it is not, YouTalk can ca
 - **Read as you watch.** Display subtitles on the player, in the original language or translated into another language.
 - **Ask the video.** Chat about its content, with the transcript as context and the summary model you choose.
 - **Catch up quickly.** Generate a summary and jump to the moments that matter.
-- **Choose your models.** Browse current models from OpenAI, Groq, or OpenRouter, or enter a compatible model ID for transcription, translation, and summaries.
+- **Choose your models.** Browse current models from Groq, OpenAI, Google Gemini, Anthropic, DeepSeek, OpenRouter, or any OpenAI-compatible local/custom server, or enter a model ID directly.
 - **Keep your place.** Adjust subtitle size and position. Recent transcripts, subtitles, and summaries are cached in the browser.
 - **Use videos without an available transcript.** YouTalk records the player audio in short chunks and sends them to your transcription provider.
 
 ## Install
 
-1. [Download the repository as a ZIP](https://github.com/rodolfonobrega/YouTalk/archive/refs/heads/master.zip) and extract it, or clone it with Git.
+1. [Download the repository as a ZIP](https://github.com/rodolfonobrega/youtalk/archive/refs/heads/master.zip) and extract it, or clone it with Git.
 2. Open `brave://extensions` in Brave or `chrome://extensions` in Chrome.
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the **`extension`** folder inside the extracted repository. The `manifest.json` file is in that folder, not in the outer project folder.
@@ -36,9 +36,9 @@ You need a Chromium-based browser, an internet connection, and an API key for a 
 ![Choose an AI provider and add a key](docs/images/provider-settings.png)
 
 1. Open YouTalk from the browser toolbar.
-2. Choose **Groq**, **OpenAI**, or **OpenRouter**, then enter that provider's API key. For another OpenAI-compatible service, select OpenAI and enter its HTTPS base URL.
+2. Choose **Groq**, **OpenAI**, **Google Gemini**, **Anthropic**, **DeepSeek**, **OpenRouter**, or **Custom / Local (OpenAI-compatible)**, then enter that provider's API key (optional for `localhost` / `127.0.0.1`). For OpenAI, Gemini, or custom endpoints, you can also override the Base URL.
 3. The extension loads model lists from the provider. Select transcription, translation, and summary models, or enter an exact model ID in the corresponding field; the typed ID takes precedence over the dropdown. Use **Refresh model lists** to reload them.
-4. Choose the subtitle and summary languages, then adjust subtitle size and position.
+4. Choose the subtitle and summary languages, switch between **Light**, **Dark**, or **Auto** theme in the header, and adjust subtitle size and position.
 5. Click **Save Settings**.
 
 The speech model must support audio transcription and the other models must support chat completions. Compatibility, model availability, rate limits, and prices depend on the provider.

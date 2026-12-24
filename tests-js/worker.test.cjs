@@ -81,3 +81,30 @@ test('OpenRouter transcription uses its endpoint and JSON for non-Whisper models
   assert.equal(result[0].start, 10);
   assert.equal(result[0].text, 'Speech');
 });
+
+test('supports Gemini, Anthropic, DeepSeek, and local custom completion endpoints', async () => {
+  const seen = [];
+  const context = { BrowserCore, URL, importScripts() {}, chrome: { runtime: { onMessage: { addListener() {} }, onConnect: { addListener() {} } } }, fetch: async (url, options) => {
+    seen.push({ url, headers: options.headers, body: JSON.parse(options.body) });
+    if (url.includes('anthropic.com')) return { ok: true, json: async () => ({ content: [{ type: 'text', text: 'From Claude' }] }) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'From OpenAI-compat' } }] }) };
+  } };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync('extension/background.js', 'utf8'), context);
+
+  assert.equal(await context.completion({ provider: 'gemini', api_key: 'g-key' }, 'Hi', 'gemini-2.5-flash'), 'From OpenAI-compat');
+  assert.equal(seen[0].url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+  assert.equal(seen[0].headers.Authorization, 'Bearer g-key');
+
+  assert.equal(await context.completion({ provider: 'deepseek', api_key: 'd-key' }, 'Hi', 'deepseek-chat'), 'From OpenAI-compat');
+  assert.equal(seen[1].url, 'https://api.deepseek.com/v1/chat/completions');
+
+  assert.equal(await context.completion({ provider: 'anthropic', api_key: 'a-key' }, [{ role: 'system', content: 'Be brief' }, { role: 'user', content: 'Hi' }], 'claude-haiku-4-5'), 'From Claude');
+  assert.equal(seen[2].url, 'https://api.anthropic.com/v1/messages');
+  assert.equal(seen[2].headers['x-api-key'], 'a-key');
+  assert.equal(seen[2].body.system, 'Be brief');
+
+  assert.equal(await context.completion({ provider: 'custom', base_url: 'http://localhost:11434/v1', api_key: '' }, 'Hi', 'llama3.3'), 'From OpenAI-compat');
+  assert.equal(seen[3].url, 'http://localhost:11434/v1/chat/completions');
+  assert.equal(seen[3].headers.Authorization, undefined);
+});
