@@ -21,10 +21,10 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "eslint": "^8.57.0",
-    "prettier": "^3.2.5"
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3"
   },
   "dependencies": {
-    "marked": "^17.0.1"
+    "marked": "^18.4.2"
   }
 }
