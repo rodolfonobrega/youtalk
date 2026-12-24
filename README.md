@@ -2,24 +2,24 @@
 
 # YouTalk
 
-**Watch the video. Follow the words. Keep the useful parts.**
+**Tired of YouTube's stiff auto-translate and scrubbing through hour-long videos?**
+
+YouTalk drops directly into YouTube as a lightweight browser extension — **no backend, no Python, no Docker, no server to run**. Plug in your own API key (or a local model) and get LLM-quality translated subtitles, clickable summaries, and a chat panel right beside the player.
 
 ![YouTalk dual subtitles, clickable summary, and video chat](docs/images/workflow.gif)
 
-YouTalk adds translated subtitles, summaries, and a chat about the video to YouTube, using the AI provider and models you choose. It runs as a browser extension: there is no Python setup, server, or Docker container to start.
-
-Use the YouTube transcript when one is available. When it is not, YouTalk can capture the player's audio and send it to your transcription model. The resulting text can be translated into your chosen language or turned into a summary with clickable moments.
+YouTalk pulls the video's transcript when available (and falls back to recording and transcribing the player's audio with your speech model when it is not). From there, **your chosen LLM** translates the subtitles naturally, builds a summary with clickable timestamps, and answers follow-up questions grounded in the video.
 
 ![YouTalk settings in the browser](docs/images/settings.png)
 
 ## What you can do
 
-- **Read as you watch.** Display subtitles on the player, in the original language or translated into another language.
-- **Ask the video.** Chat about its content, with the transcript as context and the summary model you choose.
-- **Catch up quickly.** Generate a summary and jump to the moments that matter.
-- **Choose your models.** Browse current models from Groq, OpenAI, Google Gemini, Anthropic, DeepSeek, OpenRouter, or any OpenAI-compatible local/custom server, or enter a model ID directly.
-- **Keep your place.** Adjust subtitle size and position. Recent transcripts, subtitles, and summaries are cached in the browser.
-- **Use videos without an available transcript.** YouTalk records the player audio in short chunks and sends them to your transcription provider.
+- **Subtitles translated by a real LLM — not YouTube auto-translate.** Context-aware translations in your language using Claude, GPT, Gemini, Groq, DeepSeek, OpenRouter, or a local model, instead of robotic word-by-word captions.
+- **Ask the video instead of rewinding.** Open the chat panel beside the player to ask questions, check details, and follow up using the transcript as context.
+- **Skip the fluff with clickable summaries.** Turn a long talk or tutorial into a concise Markdown summary and jump straight to the timestamps that matter.
+- **Works even when YouTube has no transcript.** No captions? YouTalk captures the player audio in short chunks and transcribes it with your chosen speech-to-text model (Whisper, GPT-4o Transcribe, and more).
+- **Your models, your key, zero lock-in.** Browse live model lists from 7 providers — Groq, OpenAI, Google Gemini, Anthropic, DeepSeek, OpenRouter, or any OpenAI-compatible local/custom server — with no hardcoded lists and no middleman server.
+- **Built to get out of the way.** 100% browser extension with Light, Dark, and Auto themes, adjustable subtitle size/position, and local caching so you never pay twice for the same video.
 
 ## Install
 
