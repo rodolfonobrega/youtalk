@@ -27,6 +27,6 @@
     "prettier": "^3.10.3"
   },
   "dependencies": {
-    "marked": "^18.4.2"
+    "marked": "^18.4.4"
   }
 }
